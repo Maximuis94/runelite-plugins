@@ -165,6 +165,14 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default boolean enableNpcLos() { return true; }
 
+	@ConfigItem(
+		keyName = "enableAlwaysShownNpcLos",
+		name = "Enable always shown NPC LoS",
+		description = "If checked, draws line of sight for NPCs in the always shown list without hovering over them or holding the NPC LoS hotkey",
+		position = 3,
+		section = togglesSection
+	)
+	default boolean enableAlwaysShownNpcLos() { return true; }
 
 	@ConfigItem(
 		keyName = "drawActiveWeaponRange",
@@ -356,7 +364,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "meleeNpcDefs",
 		name = "Melee NPCs",
-		description = "Format: <NPC_[NAME/ID]>|ATK_RANGE. Configures specific NPC atk ranges using melee color styling",
+		description = "Format: &lt;NPC_[NAME/ID]&gt;|ATK_RANGE. Configures specific NPC atk ranges using melee color styling",
 		position = 5,
 		section = npcStylingSection
 	)
@@ -411,7 +419,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "rangedNpcDefs",
 		name = "Ranged NPCs",
-		description = "Format: <NPC_[NAME/ID]>|ATK_RANGE. Configures specific NPC atk ranges using ranged color styling",
+		description = "Format: &lt;NPC_[NAME/ID]&gt;|ATK_RANGE. Configures specific NPC atk ranges using ranged color styling",
 		position = 9,
 		section = npcStylingSection
 	)
@@ -455,7 +463,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "magicNpcDefs",
 		name = "Magic NPCs",
-		description = "Format: <NPC_[NAME/ID]>|ATK_RANGE. Configures specific NPC atk ranges using magic color styling",
+		description = "Format: &lt;NPC_[NAME/ID]&gt;|ATK_RANGE. Configures specific NPC atk ranges using magic color styling",
 		position = 13,
 		section = npcStylingSection
 	)
@@ -499,7 +507,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "otherNpcDefs",
 		name = "Hybrid/Typeless NPCs",
-		description = "Format: <NPC_[NAME/ID]>|ATK_RANGE. Configures specific NPC atk ranges using hybrid color styling",
+		description = "Format: &lt;NPC_[NAME/ID]&gt;|ATK_RANGE. Configures specific NPC atk ranges using hybrid color styling",
 		position = 17,
 		section = npcStylingSection
 	)
@@ -520,7 +528,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "alwaysShownNpcDefs",
 		name = "Always shown NPCs",
-		description = "Format: <NPC_[NAME/ID]>|ATK_RANGE. The line of sight of these NPCs is always drawn, without hovering over them. Requires 'Enable NPC LoS'",
+		description = "Format: &lt;NPC_[NAME/ID]&gt;|ATK_RANGE. The line of sight of these NPCs is always drawn, without hovering over them. Requires 'Enable NPC LoS'",
 		position = 0,
 		section = alwaysShownNpcSection
 	)

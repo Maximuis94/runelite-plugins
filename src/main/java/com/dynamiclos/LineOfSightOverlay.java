@@ -65,6 +65,7 @@ public class LineOfSightOverlay extends Overlay {
 	private final DynamicLineOfSightPlugin plugin;
 
 	private boolean enabledNpcLos = false;
+	private boolean enabledAlwaysShownNpcLos = false;
 	private boolean mutualExclusivePlayerNpcLos = false;
 	private boolean hotkeyAlwaysHeld = false;
 	private Keybind virtualPlayerLosHotkey;
@@ -258,6 +259,7 @@ public class LineOfSightOverlay extends Overlay {
 
 	public void parseConfigs() {
 		enabledNpcLos = config.enableNpcLos();
+		enabledAlwaysShownNpcLos = config.enableAlwaysShownNpcLos();
 		Keybind key = config.npcLosHotkey();
 		hotkeyAlwaysHeld = key == null || key.equals(Keybind.NOT_SET);
 		virtualPlayerLosHotkey = config.virtualPlayerLosHotkey();
@@ -424,7 +426,7 @@ public class LineOfSightOverlay extends Overlay {
 		WorldArea playerArea = player.getWorldArea();
 		WorldPoint currentLocation = player.getWorldLocation();
 
-		if (enabledNpcLos && !plugin.isNpcLosToggledOff()) {
+		if (enabledNpcLos && enabledAlwaysShownNpcLos && !plugin.isNpcLosToggledOff()) {
 			drawAlwaysShownNpcLos(graphics, wv);
 		}
 
