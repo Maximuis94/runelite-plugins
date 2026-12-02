@@ -30,7 +30,6 @@ import static com.dynamiclos.PluginConstants.DEFAULT_OTHER_NPC_DEFS;
 import static com.dynamiclos.PluginConstants.DEFAULT_RANGED_NPC_DEFS;
 import static com.dynamiclos.PluginConstants.PLUGIN_CONFIG_GROUP;
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -42,7 +41,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -67,15 +65,20 @@ final class DynamicLineOfSightConfigTransfer
 
 	private final DynamicLineOfSightConfig config;
 	private final ConfigManager configManager;
-	private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+
+	private final Gson gson;
 	private final Map<String, ConfigItemDescriptor> itemDescriptors = new HashMap<>();
 	private final List<Section> sections;
 
 	@Inject
-	DynamicLineOfSightConfigTransfer(DynamicLineOfSightConfig config, ConfigManager configManager)
+	DynamicLineOfSightConfigTransfer(
+		DynamicLineOfSightConfig config,
+		ConfigManager configManager,
+		Gson gson)
 	{
 		this.config = config;
 		this.configManager = configManager;
+		this.gson = gson;
 
 		for (ConfigItemDescriptor descriptor : configManager.getConfigDescriptor(config).getItems())
 		{
