@@ -37,7 +37,7 @@ public final class WeaponRangeConstants {
 		throw new UnsupportedOperationException("Utility class cannot be instantiated");
 	}
 
-	private static final int[] WEAPON_RANGES = new int[35000];
+	private static final int[] WEAPON_RANGES = new int[34000];
 
 	static {
 		Arrays.fill(WEAPON_RANGES, 1);
@@ -281,18 +281,6 @@ public final class WeaponRangeConstants {
 		WEAPON_RANGES[33253] = 8;
 		WEAPON_RANGES[33255] = 7;
 		WEAPON_RANGES[33257] = 7;
-		WEAPON_RANGES[33631] = 1;
-		WEAPON_RANGES[33709] = 1;
-		WEAPON_RANGES[33711] = 1;
-		WEAPON_RANGES[33713] = 1;
-		WEAPON_RANGES[33716] = 6;
-		WEAPON_RANGES[33718] = 1;
-		WEAPON_RANGES[33722] = 1;
-		WEAPON_RANGES[33800] = 10;
-		WEAPON_RANGES[34681] = 6;
-		WEAPON_RANGES[34715] = 1;
-		WEAPON_RANGES[34717] = 1;
-		WEAPON_RANGES[34727] = 7;
 	}
 
 	/**

@@ -32,6 +32,7 @@ import static com.dynamiclos.PluginConstants.STAFF_DEFENSIVE_AUTOCAST_STYLE_INDE
 import static com.dynamiclos.PluginConstants.STAFF_EQUIPMENT_TYPE_ID;
 import com.google.inject.Provides;
 import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -39,6 +40,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import javax.inject.Provider;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
@@ -67,9 +69,12 @@ import net.runelite.client.game.chatbox.ChatboxPanelManager;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.HotkeyListener;
+import net.runelite.client.util.ImageUtil;
 
 @Slf4j
 @PluginDescriptor(
@@ -109,6 +114,14 @@ public class DynamicLineOfSightPlugin extends Plugin
 
 	@Inject
 	private ConfigManager configManager;
+
+	@Inject
+	private ClientToolbar clientToolbar;
+
+	@Inject
+	private Provider<DynamicLineOfSightConfigPanel> configPanelProvider;
+
+	private NavigationButton configNavigationButton;
 
 	@Getter
 	private int cachedAttackRange = 1;
@@ -155,6 +168,8 @@ public class DynamicLineOfSightPlugin extends Plugin
 	@Override
 	protected void startUp() throws Exception
 	{
+		loadToggleStates();
+		updateConfigPanelNavigation();
 		overlay.parseConfigs();
 		parseConfigColors();
 		overlayManager.add(overlay);
@@ -175,6 +190,34 @@ public class DynamicLineOfSightPlugin extends Plugin
 		keyManager.unregisterKeyListener(toggleNpcLosHotkeyListener);
 		keyManager.unregisterKeyListener(virtualNpcLosHotkeyListener);
 		overlayManager.remove(overlay);
+		if (configNavigationButton != null)
+		{
+			clientToolbar.removeNavigation(configNavigationButton);
+			configNavigationButton = null;
+		}
+	}
+
+	private void updateConfigPanelNavigation()
+	{
+		if (config.addConfigPanelToSidebar())
+		{
+			if (configNavigationButton == null)
+			{
+				BufferedImage icon = ImageUtil.loadImageResource(getClass(), "sidebar-icon.png");
+				configNavigationButton = NavigationButton.builder()
+					.tooltip("Dynamic line of sight configuration")
+					.icon(icon)
+					.priority(10)
+					.panel(configPanelProvider.get())
+					.build();
+				clientToolbar.addNavigation(configNavigationButton);
+			}
+		}
+		else if (configNavigationButton != null)
+		{
+			clientToolbar.removeNavigation(configNavigationButton);
+			configNavigationButton = null;
+		}
 	}
 
 	/**
@@ -189,6 +232,17 @@ public class DynamicLineOfSightPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (!isPluginConfig(event)) return;
+
+		switch (event.getKey())
+		{
+			case "addConfigPanelToSidebar":
+				updateConfigPanelNavigation();
+				break;
+			case "rememberLosToggleState":
+				syncPlayerLosToggleStateConfig();
+				syncNpcLosToggleStateConfig();
+				break;
+		}
 
 		if (!configUpdatePending)
 		{
@@ -699,7 +753,7 @@ public class DynamicLineOfSightPlugin extends Plugin
 		@Override
 		public void hotkeyPressed()
 		{
-			playerLosToggledOff = !playerLosToggledOff;
+			setPlayerLosToggledOff(!playerLosToggledOff);
 		}
 	};
 
@@ -711,9 +765,39 @@ public class DynamicLineOfSightPlugin extends Plugin
 		@Override
 		public void hotkeyPressed()
 		{
-			npcLosToggledOff = !npcLosToggledOff;
+			setNpcLosToggledOff(!npcLosToggledOff);
 		}
 	};
+
+	private void loadToggleStates()
+	{
+		playerLosToggledOff = config.rememberLosToggleState() && config.playerLosToggledOff();
+		npcLosToggledOff = config.rememberLosToggleState() && config.npcLosToggledOff();
+	}
+
+	private void setPlayerLosToggledOff(boolean toggledOff)
+	{
+		playerLosToggledOff = toggledOff;
+		syncPlayerLosToggleStateConfig();
+	}
+
+	private void setNpcLosToggledOff(boolean toggledOff)
+	{
+		npcLosToggledOff = toggledOff;
+		syncNpcLosToggleStateConfig();
+	}
+
+	private void syncPlayerLosToggleStateConfig()
+	{
+		boolean savedState = config.rememberLosToggleState() && playerLosToggledOff;
+		configManager.setConfiguration(PLUGIN_CONFIG_GROUP, "playerLosToggledOff", savedState);
+	}
+
+	private void syncNpcLosToggleStateConfig()
+	{
+		boolean savedState = config.rememberLosToggleState() && npcLosToggledOff;
+		configManager.setConfiguration(PLUGIN_CONFIG_GROUP, "npcLosToggledOff", savedState);
+	}
 
 	@Getter
 	private boolean isVirtualNpcLosHotkeyHeld = false;

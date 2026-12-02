@@ -134,6 +134,14 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	String extraConfigurationsSection = "extraConfigurationsSection";
 
+	@ConfigSection(
+		name = "Import/export configurations",
+		description = "Copy selected configurations between clients or RuneLite profiles",
+		position = 12,
+		closedByDefault = true
+	)
+	String importExportSection = "importExportSection";
+
 	// =========================================
 	// TOGGLES & KEYBINDS
 	// =========================================
@@ -368,24 +376,7 @@ public interface DynamicLineOfSightConfig extends Config
 		position = 5,
 		section = npcStylingSection
 	)
-	default String meleeNpcDefs() {
-		return "Jaguar warrior|1\n" +
-			"Minotaur|1\n" +
-			"Tz-Kih|1\n" +
-			"Tz-Kek|1\n" +
-			"Yt-MejKot|1\n" +
-			"Tok-Xil|1*\n" +
-			"Ket-Zek|1*\n" +
-			"Yt-HurKot|1\n" +
-			"Jal-Nib|1\n" +
-			"Jal-Ak|1*\n" +
-			"Jal-Akrek-Ket|1\n" +
-			"Jal-ImKot|1\n" +
-			"Jal-Yt-HurKot|1\n" +
-			"Jal-Xil|1*\n" +
-			"Jal-Zek|1*\n" +
-			"JalTok-Jad|1*";
-	}
+	default String meleeNpcDefs() { return DEFAULT_MELEE_NPC_DEFS; }
 
 	@Alpha
 	@ConfigItem(
@@ -423,13 +414,7 @@ public interface DynamicLineOfSightConfig extends Config
 		position = 9,
 		section = npcStylingSection
 	)
-	default String rangedNpcDefs() {
-		return "Javelin colossus|15\n" +
-			"Tok-Xil|15\n" +
-			"Jal-MejRah|4\n" +
-			"Jal-Akrek-Xil|15\n" +
-			"Jal-Xil|15";
-	}
+	default String rangedNpcDefs() { return DEFAULT_RANGED_NPC_DEFS; }
 
 	@Alpha
 	@ConfigItem(
@@ -467,13 +452,7 @@ public interface DynamicLineOfSightConfig extends Config
 		position = 13,
 		section = npcStylingSection
 	)
-	default String magicNpcDefs() {
-		return "Serpent shaman|10\n" +
-			"Shockwave colossus|15\n" +
-			"Ket-Zek|15\n" +
-			"Jal-Akrek-Mej|15\n" +
-			"Jal-Zek|15";
-	}
+	default String magicNpcDefs() { return DEFAULT_MAGIC_NPC_DEFS; }
 
 	@Alpha
 	@ConfigItem(
@@ -511,15 +490,7 @@ public interface DynamicLineOfSightConfig extends Config
 		position = 17,
 		section = npcStylingSection
 	)
-	default String otherNpcDefs() {
-		return "Minotaur|5\n" +
-			"Manticore|15\n" +
-			"Sol Heredit|1\n" +
-			"Healing totem|20\n" +
-			"TzTok-Jad|15\n" +
-			"Jal-Ak|15\n" +
-			"JalTok-Jad|15";
-	}
+	default String otherNpcDefs() { return DEFAULT_OTHER_NPC_DEFS; }
 
 	// =========================================
 	// ALWAYS SHOWN NPC LOS
@@ -950,10 +921,19 @@ public interface DynamicLineOfSightConfig extends Config
 	default boolean mutualExclusivePlayerNpcLos() { return true; }
 
 	@ConfigItem(
+		keyName = "rememberLosToggleState",
+		name = "Remember LoS toggle state",
+		description = "If checked, the on/off states set by the player and NPC LoS toggle keybinds are saved and restored when the plugin starts",
+		position = 1,
+		section = extraConfigurationsSection
+	)
+	default boolean rememberLosToggleState() { return true; }
+
+	@ConfigItem(
 		keyName = "togglePlayerLosHotkey",
 		name = "Toggle player LoS",
 		description = "Press this key to quickly enable/disable all player-based lines of sight",
-		position = 1,
+		position = 2,
 		section = extraConfigurationsSection
 	)
 	default Keybind togglePlayerLosHotkey() { return Keybind.NOT_SET; }
@@ -962,7 +942,7 @@ public interface DynamicLineOfSightConfig extends Config
 		keyName = "toggleNpcLosHotkey",
 		name = "Toggle NPC LoS",
 		description = "Press this key to quickly enable/disable all NPC lines of sight",
-		position = 2,
+		position = 3,
 		section = extraConfigurationsSection
 	)
 	default Keybind toggleNpcLosHotkey() { return Keybind.NOT_SET; }
@@ -971,8 +951,47 @@ public interface DynamicLineOfSightConfig extends Config
 		keyName = "npcLosHotkey",
 		name = "NPC LoS Hotkey",
 		description = "If set, NPC lines of sight are only drawn while the button is pressed.",
-		position = 3,
+		position = 4,
 		section = extraConfigurationsSection
 	)
 	default Keybind npcLosHotkey() { return Keybind.NOT_SET; }
+
+	@ConfigItem(
+		keyName = "addConfigPanelToSidebar",
+		name = "Add sidebar panel",
+		description = "Add this panel to the sidebar to make is more easily<br>" +
+			"accessible and to enable the import/exporting section",
+		position = 5,
+		section = extraConfigurationsSection
+	)
+	default boolean addConfigPanelToSidebar() { return false; }
+
+	// =========================================
+	// IMPORT/EXPORT CONFIGURATIONS
+	// =========================================
+
+	@ConfigItem(
+		keyName = "importExportSidebarNotice",
+		name = "Enable sidebar panel to import/export configurations",
+		description = "Enable 'Add sidebar panel' in Extra configurations, then use the Import and Export buttons in the sidebar",
+		position = 0,
+		section = importExportSection
+	)
+	void importExportSidebarNotice();
+
+	@ConfigItem(
+		keyName = "playerLosToggledOff",
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default boolean playerLosToggledOff() { return false; }
+
+	@ConfigItem(
+		keyName = "npcLosToggledOff",
+		name = "",
+		description = "",
+		hidden = true
+	)
+	default boolean npcLosToggledOff() { return false; }
 }

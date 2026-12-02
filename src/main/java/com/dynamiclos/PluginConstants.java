@@ -69,4 +69,41 @@ public final class PluginConstants
 //	public static final Color DEFAULT_COLOR_ACTIVE_WEAPON = new Color(255, 0, 125);
 	public static final Color DEFAULT_COLOR_ACTIVE_WEAPON_OUTLINE = new Color(255, 0, 125, DEFAULT_OUTLINE_ALPHA);
 	public static final Color DEFAULT_COLOR_ACTIVE_WEAPON_FILL = new Color(255, 0, 125, DEFAULT_FILL_ALPHA);
+
+	public static final String DEFAULT_MELEE_NPC_DEFS = "Jaguar warrior|1\n" +
+		"Minotaur|1\n" +
+		"Tz-Kih|1\n" +
+		"Tz-Kek|1\n" +
+		"Yt-MejKot|1\n" +
+		"Tok-Xil|1*\n" +
+		"Ket-Zek|1*\n" +
+		"Yt-HurKot|1\n" +
+		"Jal-Nib|1\n" +
+		"Jal-Ak|1*\n" +
+		"Jal-Akrek-Ket|1\n" +
+		"Jal-ImKot|1\n" +
+		"Jal-Yt-HurKot|1\n" +
+		"Jal-Xil|1*\n" +
+		"Jal-Zek|1*\n" +
+		"JalTok-Jad|1*";
+
+	public static final String DEFAULT_RANGED_NPC_DEFS = "Javelin colossus|15\n" +
+		"Tok-Xil|15\n" +
+		"Jal-MejRah|4\n" +
+		"Jal-Akrek-Xil|15\n" +
+		"Jal-Xil|15";
+
+	public static final String DEFAULT_MAGIC_NPC_DEFS = "Serpent shaman|10\n" +
+		"Shockwave colossus|15\n" +
+		"Ket-Zek|15\n" +
+		"Jal-Akrek-Mej|15\n" +
+		"Jal-Zek|15";
+
+	public static final String DEFAULT_OTHER_NPC_DEFS = "Minotaur|5\n" +
+		"Manticore|15\n" +
+		"Sol Heredit|1\n" +
+		"Healing totem|20\n" +
+		"TzTok-Jad|15\n" +
+		"Jal-Ak|15\n" +
+		"JalTok-Jad|15";
 }
