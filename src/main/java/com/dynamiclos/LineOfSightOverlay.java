@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.inject.Inject;
+import net.runelite.api.Actor;
 import net.runelite.api.Client;
 import net.runelite.api.CollisionData;
 import net.runelite.api.CollisionDataFlag;
@@ -92,42 +93,49 @@ public class LineOfSightOverlay extends Overlay {
 	private boolean isAffectedByMyopiaRange4 = false;
 	private boolean isAffectedByMyopiaRange5 = false;
 
-	private boolean enabledAnyNpcHighlight = false;
+	private boolean enabledAnyHighlight = false;
 	private boolean forceRecalculate = true;
 
 	private boolean enabledActiveWeaponLos;
+	private PlayerLosMode activeWeaponLosMode;
 	private Color activeWeaponOutlineColor;
 	private Color activeWeaponFillColor;
 	private float activeRangeLineWidth;
 	private boolean enabledHighlightActiveWeaponNpc;
 
 	private boolean enabledMaxRangeLos;
+	private PlayerLosMode maxRangeLosMode;
 	private Color maxRangeOutlineColor;
 	private Color maxRangeFillColor;
 	private float maxRangeLineWidth;
 	private boolean enabledHighlightMaxRangeNpc;
 
 	private boolean enabledFixed1, enabledFixed1NpcHighlight;
+	private PlayerLosMode fixedRange1LosMode;
 	private int fixed1Range;
 	private Color fixed1OutlineColor, fixed1FillColor;
 	private float fixed1LineWidth;
 
 	private boolean enabledFixed2, enabledFixed2NpcHighlight;
+	private PlayerLosMode fixedRange2LosMode;
 	private int fixed2Range;
 	private Color fixed2OutlineColor, fixed2FillColor;
 	private float fixed2LineWidth;
 
 	private boolean enabledFixed3, enabledFixed3NpcHighlight;
+	private PlayerLosMode fixedRange3LosMode;
 	private int fixed3Range;
 	private Color fixed3OutlineColor, fixed3FillColor;
 	private float fixed3LineWidth;
 
 	private boolean enabledFixed4, enabledFixed4NpcHighlight;
+	private PlayerLosMode fixedRange4LosMode;
 	private int fixed4Range;
 	private Color fixed4OutlineColor, fixed4FillColor;
 	private float fixed4LineWidth;
 
 	private boolean enabledFixed5, enabledFixed5NpcHighlight;
+	private PlayerLosMode fixedRange5LosMode;
 	private int fixed5Range;
 	private Color fixed5OutlineColor, fixed5FillColor;
 	private float fixed5LineWidth;
@@ -145,6 +153,7 @@ public class LineOfSightOverlay extends Overlay {
 	private float otherNpcLineWidth;
 
 	private WorldPoint lastPlayerLocation = null;
+	private boolean lastPvpAreaActive = false;
 	private int lastCalculatedActiveRange = -1;
 
 	private final Set<WorldPoint> cachedActiveWeaponTiles = new HashSet<>();
@@ -265,12 +274,14 @@ public class LineOfSightOverlay extends Overlay {
 		virtualPlayerLosHotkey = config.virtualPlayerLosHotkey();
 
 		enabledActiveWeaponLos = config.drawActiveWeaponRange();
+		activeWeaponLosMode = config.activeWeaponLosMode();
 		activeWeaponOutlineColor = config.activeWeaponOutlineColor();
 		activeWeaponFillColor = config.activeWeaponFillColor();
 		activeRangeLineWidth = (float) config.activeWeaponLineWidth();
 		enabledHighlightActiveWeaponNpc = config.highlightAttackableEnemies();
 
 		enabledMaxRangeLos = config.drawMaxAttackRange();
+		maxRangeLosMode = config.maxRangeLosMode();
 		mutualExclusivePlayerNpcLos = config.mutualExclusivePlayerNpcLos();
 		maxRangeOutlineColor = config.maxRangeOutlineColor();
 		maxRangeFillColor = config.maxRangeFillColor();
@@ -279,6 +290,7 @@ public class LineOfSightOverlay extends Overlay {
 
 		enabledFixed1 = config.drawFixedRange1();
 		enabledFixed1NpcHighlight = config.highlightEnemiesWithinFixedRange1();
+		fixedRange1LosMode = config.fixedRange1LosMode();
 		fixed1Range = Math.max(1, config.fixedRange1Distance() - myopiaReduction);
 		fixed1OutlineColor = config.fixedRange1OutlineColor();
 		fixed1FillColor = config.fixedRange1FillColor();
@@ -286,6 +298,7 @@ public class LineOfSightOverlay extends Overlay {
 
 		enabledFixed2 = config.drawFixedRange2();
 		enabledFixed2NpcHighlight = config.highlightEnemiesWithinFixedRange2();
+		fixedRange2LosMode = config.fixedRange2LosMode();
 		fixed2Range = Math.max(1, config.fixedRange2Distance() - myopiaReduction);
 		fixed2OutlineColor = config.fixedRange2OutlineColor();
 		fixed2FillColor = config.fixedRange2FillColor();
@@ -293,6 +306,7 @@ public class LineOfSightOverlay extends Overlay {
 
 		enabledFixed3 = config.drawFixedRange3();
 		enabledFixed3NpcHighlight = config.highlightEnemiesWithinFixedRange3();
+		fixedRange3LosMode = config.fixedRange3LosMode();
 		fixed3Range = Math.max(1, config.fixedRange3Distance() - myopiaReduction);
 		fixed3OutlineColor = config.fixedRange3OutlineColor();
 		fixed3FillColor = config.fixedRange3FillColor();
@@ -300,6 +314,7 @@ public class LineOfSightOverlay extends Overlay {
 
 		enabledFixed4 = config.drawFixedRange4();
 		enabledFixed4NpcHighlight = config.highlightEnemiesWithinFixedRange4();
+		fixedRange4LosMode = config.fixedRange4LosMode();
 		fixed4Range = Math.max(1, config.fixedRange4Distance() - myopiaReduction);
 		fixed4OutlineColor = config.fixedRange4OutlineColor();
 		fixed4FillColor = config.fixedRange4FillColor();
@@ -307,12 +322,13 @@ public class LineOfSightOverlay extends Overlay {
 
 		enabledFixed5 = config.drawFixedRange5();
 		enabledFixed5NpcHighlight = config.highlightEnemiesWithinFixedRange5();
+		fixedRange5LosMode = config.fixedRange5LosMode();
 		fixed5Range = Math.max(1, config.fixedRange5Distance() - myopiaReduction);
 		fixed5OutlineColor = config.fixedRange5OutlineColor();
 		fixed5FillColor = config.fixedRange5FillColor();
 		fixed5LineWidth = (float) config.fixedRange5LineWidth();
 
-		enabledAnyNpcHighlight = enabledHighlightActiveWeaponNpc || enabledHighlightMaxRangeNpc ||
+		enabledAnyHighlight = enabledHighlightActiveWeaponNpc || enabledHighlightMaxRangeNpc ||
 			enabledFixed1NpcHighlight || enabledFixed2NpcHighlight ||
 			enabledFixed3NpcHighlight || enabledFixed4NpcHighlight ||
 			enabledFixed5NpcHighlight;
@@ -462,8 +478,18 @@ public class LineOfSightOverlay extends Overlay {
 			}
 		}
 
+		boolean pvpAreaActive = plugin.isPvpAreaActive();
+		boolean drawActiveWeaponLos = enabledActiveWeaponLos && activeWeaponLosMode.isActive(pvpAreaActive);
+		boolean drawMaxRangeLos = enabledMaxRangeLos && maxRangeLosMode.isActive(pvpAreaActive);
+		boolean drawFixed1 = enabledFixed1 && fixedRange1LosMode.isActive(pvpAreaActive);
+		boolean drawFixed2 = enabledFixed2 && fixedRange2LosMode.isActive(pvpAreaActive);
+		boolean drawFixed3 = enabledFixed3 && fixedRange3LosMode.isActive(pvpAreaActive);
+		boolean drawFixed4 = enabledFixed4 && fixedRange4LosMode.isActive(pvpAreaActive);
+		boolean drawFixed5 = enabledFixed5 && fixedRange5LosMode.isActive(pvpAreaActive);
+
 		if (!currentLocation.equals(lastPlayerLocation) ||
 			activeWeaponRange != lastCalculatedActiveRange ||
+			pvpAreaActive != lastPvpAreaActive ||
 			forceRecalculate) {
 
 			cachedActiveWeaponTiles.clear();
@@ -474,30 +500,31 @@ public class LineOfSightOverlay extends Overlay {
 			cachedFixedRange4Tiles.clear();
 			cachedFixedRange5Tiles.clear();
 
-			if (enabledActiveWeaponLos) {
+			if (drawActiveWeaponLos) {
 				cachedActiveWeaponTiles.addAll(calculateLineOfSightTiles(playerArea, wv, activeWeaponRange, false, isAffectedByMyopia, false));
 			}
-			if (enabledMaxRangeLos) {
+			if (drawMaxRangeLos) {
 				cachedMaxRangeTiles.addAll(calculateLineOfSightTiles(playerArea, wv, 10, false, false, false));
 			}
-			if (enabledFixed1) {
+			if (drawFixed1) {
 				cachedFixedRange1Tiles.addAll(calculateLineOfSightTiles(playerArea, wv, fixed1Range, false, isAffectedByMyopiaRange1, false));
 			}
-			if (enabledFixed2) {
+			if (drawFixed2) {
 				cachedFixedRange2Tiles.addAll(calculateLineOfSightTiles(playerArea, wv, fixed2Range, false, isAffectedByMyopiaRange2, false));
 			}
-			if (enabledFixed3) {
+			if (drawFixed3) {
 				cachedFixedRange3Tiles.addAll(calculateLineOfSightTiles(playerArea, wv, fixed3Range, false, isAffectedByMyopiaRange3, false));
 			}
-			if (enabledFixed4) {
+			if (drawFixed4) {
 				cachedFixedRange4Tiles.addAll(calculateLineOfSightTiles(playerArea, wv, fixed4Range, false, isAffectedByMyopiaRange4, false));
 			}
-			if (enabledFixed5) {
+			if (drawFixed5) {
 				cachedFixedRange5Tiles.addAll(calculateLineOfSightTiles(playerArea, wv, fixed5Range, false, isAffectedByMyopiaRange5, false));
 			}
 
 			lastPlayerLocation = currentLocation;
 			lastCalculatedActiveRange = activeWeaponRange;
+			lastPvpAreaActive = pvpAreaActive;
 			forceRecalculate = false;
 		}
 
@@ -507,13 +534,13 @@ public class LineOfSightOverlay extends Overlay {
 			{
 				List<RenderLayer> layers = new ArrayList<>();
 
-				if (enabledActiveWeaponLos) layers.add(new RenderLayer(activeWeaponRange, cachedActiveWeaponTiles, activeWeaponFillColor, activeWeaponOutlineColor, activeRangeLineWidth));
-				if (enabledMaxRangeLos) layers.add(new RenderLayer(10, cachedMaxRangeTiles, maxRangeFillColor, maxRangeOutlineColor, maxRangeLineWidth));
-				if (enabledFixed1) layers.add(new RenderLayer(fixed1Range, cachedFixedRange1Tiles, fixed1FillColor, fixed1OutlineColor, fixed1LineWidth));
-				if (enabledFixed2) layers.add(new RenderLayer(fixed2Range, cachedFixedRange2Tiles, fixed2FillColor, fixed2OutlineColor, fixed2LineWidth));
-				if (enabledFixed3) layers.add(new RenderLayer(fixed3Range, cachedFixedRange3Tiles, fixed3FillColor, fixed3OutlineColor, fixed3LineWidth));
-				if (enabledFixed4) layers.add(new RenderLayer(fixed4Range, cachedFixedRange4Tiles, fixed4FillColor, fixed4OutlineColor, fixed4LineWidth));
-				if (enabledFixed5) layers.add(new RenderLayer(fixed5Range, cachedFixedRange5Tiles, fixed5FillColor, fixed5OutlineColor, fixed5LineWidth));
+				if (drawActiveWeaponLos) layers.add(new RenderLayer(activeWeaponRange, cachedActiveWeaponTiles, activeWeaponFillColor, activeWeaponOutlineColor, activeRangeLineWidth));
+				if (drawMaxRangeLos) layers.add(new RenderLayer(10, cachedMaxRangeTiles, maxRangeFillColor, maxRangeOutlineColor, maxRangeLineWidth));
+				if (drawFixed1) layers.add(new RenderLayer(fixed1Range, cachedFixedRange1Tiles, fixed1FillColor, fixed1OutlineColor, fixed1LineWidth));
+				if (drawFixed2) layers.add(new RenderLayer(fixed2Range, cachedFixedRange2Tiles, fixed2FillColor, fixed2OutlineColor, fixed2LineWidth));
+				if (drawFixed3) layers.add(new RenderLayer(fixed3Range, cachedFixedRange3Tiles, fixed3FillColor, fixed3OutlineColor, fixed3LineWidth));
+				if (drawFixed4) layers.add(new RenderLayer(fixed4Range, cachedFixedRange4Tiles, fixed4FillColor, fixed4OutlineColor, fixed4LineWidth));
+				if (drawFixed5) layers.add(new RenderLayer(fixed5Range, cachedFixedRange5Tiles, fixed5FillColor, fixed5OutlineColor, fixed5LineWidth));
 
 				// Sort rendering layers from Largest range to Smallest range
 				layers.sort(null);
@@ -523,9 +550,9 @@ public class LineOfSightOverlay extends Overlay {
 				}
 			}
 
-			if (enabledAnyNpcHighlight)
+			if (enabledAnyHighlight)
 			{
-				highlightVisibleEnemies(wv, playerArea);
+				highlightVisibleEnemies(wv, playerArea, pvpAreaActive);
 			}
 		}
 
@@ -708,88 +735,122 @@ public class LineOfSightOverlay extends Overlay {
 	}
 
 	/**
-	 * Scans the environment and outlines valid attackable NPCs, prioritizing the shortest applicable attack range.
+	 * Scans the environment and outlines valid targets, prioritizing the shortest applicable attack range.
 	 */
-	private void highlightVisibleEnemies(WorldView wv, WorldArea playerArea) {
+	private void highlightVisibleEnemies(WorldView wv, WorldArea playerArea, boolean pvpAreaActive) {
+		int maxNpcRange = getMaxEnabledRange(pvpAreaActive, false);
+		if (maxNpcRange > 0) {
+			for (NPC npc : wv.npcs()) {
+				if (npc == null || npc.isDead() || npc.getCombatLevel() == 0 || npc.getWorldArea() == null) {
+					continue;
+				}
+				highlightEnemy(npc, wv, playerArea, maxNpcRange, pvpAreaActive, false);
+			}
+		}
+
+		int maxPlayerRange = getMaxEnabledRange(pvpAreaActive, true);
+		if (maxPlayerRange > 0) {
+			for (Player player : wv.players()) {
+				if (player == null || player.getWorldArea() == null ||
+					playerArea.distanceTo(player.getWorldArea()) > maxPlayerRange || !plugin.canAttackPlayer(player)) {
+					continue;
+				}
+				highlightEnemy(player, wv, playerArea, maxPlayerRange, pvpAreaActive, true);
+			}
+		}
+	}
+
+	private int getMaxEnabledRange(boolean pvpAreaActive, boolean players) {
 		int maxEnabledRange = 0;
-		if (enabledHighlightActiveWeaponNpc) maxEnabledRange = Math.max(maxEnabledRange, activeWeaponRange);
-		if (enabledHighlightMaxRangeNpc) maxEnabledRange = Math.max(maxEnabledRange, 10);
-		if (enabledFixed1NpcHighlight) maxEnabledRange = Math.max(maxEnabledRange, fixed1Range);
-		if (enabledFixed2NpcHighlight) maxEnabledRange = Math.max(maxEnabledRange, fixed2Range);
-		if (enabledFixed3NpcHighlight) maxEnabledRange = Math.max(maxEnabledRange, fixed3Range);
-		if (enabledFixed4NpcHighlight) maxEnabledRange = Math.max(maxEnabledRange, fixed4Range);
-		if (enabledFixed5NpcHighlight) maxEnabledRange = Math.max(maxEnabledRange, fixed5Range);
+		if (isHighlightEnabled(enabledHighlightActiveWeaponNpc, activeWeaponLosMode, pvpAreaActive, players)) {
+			maxEnabledRange = Math.max(maxEnabledRange, activeWeaponRange);
+		}
+		if (isHighlightEnabled(enabledHighlightMaxRangeNpc, maxRangeLosMode, pvpAreaActive, players)) {
+			maxEnabledRange = Math.max(maxEnabledRange, 10);
+		}
+		if (isHighlightEnabled(enabledFixed1NpcHighlight, fixedRange1LosMode, pvpAreaActive, players)) {
+			maxEnabledRange = Math.max(maxEnabledRange, fixed1Range);
+		}
+		if (isHighlightEnabled(enabledFixed2NpcHighlight, fixedRange2LosMode, pvpAreaActive, players)) {
+			maxEnabledRange = Math.max(maxEnabledRange, fixed2Range);
+		}
+		if (isHighlightEnabled(enabledFixed3NpcHighlight, fixedRange3LosMode, pvpAreaActive, players)) {
+			maxEnabledRange = Math.max(maxEnabledRange, fixed3Range);
+		}
+		if (isHighlightEnabled(enabledFixed4NpcHighlight, fixedRange4LosMode, pvpAreaActive, players)) {
+			maxEnabledRange = Math.max(maxEnabledRange, fixed4Range);
+		}
+		if (isHighlightEnabled(enabledFixed5NpcHighlight, fixedRange5LosMode, pvpAreaActive, players)) {
+			maxEnabledRange = Math.max(maxEnabledRange, fixed5Range);
+		}
+		return maxEnabledRange;
+	}
 
-		if (maxEnabledRange == 0) return;
+	private boolean isHighlightEnabled(boolean configured, PlayerLosMode mode, boolean pvpAreaActive, boolean players) {
+		return configured && (players ? pvpAreaActive && mode.supportsPvp() : mode.isActive(pvpAreaActive));
+	}
 
-		for (NPC npc : wv.npcs()) {
-			if (npc == null || npc.isDead() || npc.getCombatLevel() == 0 || npc.getWorldArea() == null) {
-				continue;
-			}
+	private void highlightEnemy(Actor actor, WorldView wv, WorldArea playerArea, int maxEnabledRange, boolean pvpAreaActive, boolean players) {
+		WorldArea targetArea = actor.getWorldArea();
+		int distance = playerArea.distanceTo(targetArea);
+		if (distance > maxEnabledRange) {
+			return;
+		}
 
-			WorldArea npcArea = npc.getWorldArea();
-			int distance = playerArea.distanceTo(npcArea);
+		boolean inActiveRange = (activeWeaponRange == 1) ? playerArea.isInMeleeDistance(targetArea) : (distance <= activeWeaponRange);
+		boolean inFixed1Range = (fixed1Range == 1) ? playerArea.isInMeleeDistance(targetArea) : (distance <= fixed1Range);
+		boolean inFixed2Range = (fixed2Range == 1) ? playerArea.isInMeleeDistance(targetArea) : (distance <= fixed2Range);
+		boolean inFixed3Range = (fixed3Range == 1) ? playerArea.isInMeleeDistance(targetArea) : (distance <= fixed3Range);
+		boolean inFixed4Range = (fixed4Range == 1) ? playerArea.isInMeleeDistance(targetArea) : (distance <= fixed4Range);
+		boolean inFixed5Range = (fixed5Range == 1) ? playerArea.isInMeleeDistance(targetArea) : (distance <= fixed5Range);
 
-			if (distance > maxEnabledRange) {
-				continue;
-			}
+		Color enemyHighlightColor = null;
+		float strokeWidth = 0f;
+		int bestRange = Integer.MAX_VALUE;
 
-			boolean inActiveRange = (activeWeaponRange == 1) ? playerArea.isInMeleeDistance(npcArea) : (distance <= activeWeaponRange);
-			boolean inFixed1Range = (fixed1Range == 1) ? playerArea.isInMeleeDistance(npcArea) : (distance <= fixed1Range);
-			boolean inFixed2Range = (fixed2Range == 1) ? playerArea.isInMeleeDistance(npcArea) : (distance <= fixed2Range);
-			boolean inFixed3Range = (fixed3Range == 1) ? playerArea.isInMeleeDistance(npcArea) : (distance <= fixed3Range);
-			boolean inFixed4Range = (fixed4Range == 1) ? playerArea.isInMeleeDistance(npcArea) : (distance <= fixed4Range);
-			boolean inFixed5Range = (fixed5Range == 1) ? playerArea.isInMeleeDistance(npcArea) : (distance <= fixed5Range);
+		if (isHighlightEnabled(enabledHighlightMaxRangeNpc, maxRangeLosMode, pvpAreaActive, players) && distance <= 10) {
+			enemyHighlightColor = maxRangeOutlineColor;
+			strokeWidth = maxRangeLineWidth;
+			bestRange = 10;
+		}
 
-			Color enemyHighlightColor = null;
-			float strokeWidth = 0f;
-			int bestRange = Integer.MAX_VALUE;
+		if (isHighlightEnabled(enabledHighlightActiveWeaponNpc, activeWeaponLosMode, pvpAreaActive, players) && inActiveRange && activeWeaponRange < bestRange) {
+			enemyHighlightColor = activeWeaponOutlineColor;
+			strokeWidth = activeRangeLineWidth;
+			bestRange = activeWeaponRange;
+		}
 
-			if (enabledHighlightMaxRangeNpc && distance <= 10) {
-				enemyHighlightColor = maxRangeOutlineColor;
-				strokeWidth = maxRangeLineWidth;
-				bestRange = 10;
-			}
+		if (isHighlightEnabled(enabledFixed1NpcHighlight, fixedRange1LosMode, pvpAreaActive, players) && inFixed1Range && fixed1Range < bestRange) {
+			enemyHighlightColor = fixed1OutlineColor;
+			strokeWidth = fixed1LineWidth;
+			bestRange = fixed1Range;
+		}
 
-			if (enabledHighlightActiveWeaponNpc && inActiveRange && activeWeaponRange < bestRange) {
-				enemyHighlightColor = activeWeaponOutlineColor;
-				strokeWidth = activeRangeLineWidth;
-				bestRange = activeWeaponRange;
-			}
+		if (isHighlightEnabled(enabledFixed2NpcHighlight, fixedRange2LosMode, pvpAreaActive, players) && inFixed2Range && fixed2Range < bestRange) {
+			enemyHighlightColor = fixed2OutlineColor;
+			strokeWidth = fixed2LineWidth;
+			bestRange = fixed2Range;
+		}
 
-			if (enabledFixed1NpcHighlight && inFixed1Range && fixed1Range < bestRange) {
-				enemyHighlightColor = fixed1OutlineColor;
-				strokeWidth = fixed1LineWidth;
-				bestRange = fixed1Range;
-			}
+		if (isHighlightEnabled(enabledFixed3NpcHighlight, fixedRange3LosMode, pvpAreaActive, players) && inFixed3Range && fixed3Range < bestRange) {
+			enemyHighlightColor = fixed3OutlineColor;
+			strokeWidth = fixed3LineWidth;
+			bestRange = fixed3Range;
+		}
 
-			if (enabledFixed2NpcHighlight && inFixed2Range && fixed2Range < bestRange) {
-				enemyHighlightColor = fixed2OutlineColor;
-				strokeWidth = fixed2LineWidth;
-				bestRange = fixed2Range;
-			}
+		if (isHighlightEnabled(enabledFixed4NpcHighlight, fixedRange4LosMode, pvpAreaActive, players) && inFixed4Range && fixed4Range < bestRange) {
+			enemyHighlightColor = fixed4OutlineColor;
+			strokeWidth = fixed4LineWidth;
+			bestRange = fixed4Range;
+		}
 
-			if (enabledFixed3NpcHighlight && inFixed3Range && fixed3Range < bestRange) {
-				enemyHighlightColor = fixed3OutlineColor;
-				strokeWidth = fixed3LineWidth;
-				bestRange = fixed3Range;
-			}
+		if (isHighlightEnabled(enabledFixed5NpcHighlight, fixedRange5LosMode, pvpAreaActive, players) && inFixed5Range && fixed5Range < bestRange) {
+			enemyHighlightColor = fixed5OutlineColor;
+			strokeWidth = fixed5LineWidth;
+		}
 
-			if (enabledFixed4NpcHighlight && inFixed4Range && fixed4Range < bestRange) {
-				enemyHighlightColor = fixed4OutlineColor;
-				strokeWidth = fixed4LineWidth;
-				bestRange = fixed4Range;
-			}
-
-			if (enabledFixed5NpcHighlight && inFixed5Range && fixed5Range < bestRange) {
-				enemyHighlightColor = fixed5OutlineColor;
-				strokeWidth = fixed5LineWidth;
-				bestRange = fixed5Range;
-			}
-
-			if (enemyHighlightColor != null && playerArea.hasLineOfSightTo(wv, npcArea)) {
-				modelOutlineRenderer.drawOutline(npc, Math.max(1, Math.round(strokeWidth)), enemyHighlightColor, 0);
-			}
+		if (enemyHighlightColor != null && playerArea.hasLineOfSightTo(wv, targetArea)) {
+			modelOutlineRenderer.drawOutline(actor, Math.max(1, Math.round(strokeWidth)), enemyHighlightColor, 0);
 		}
 	}
 

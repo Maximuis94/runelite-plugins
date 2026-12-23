@@ -62,6 +62,10 @@ final class DynamicLineOfSightConfigTransfer
 		"otherNpcDefs",
 		"alwaysShownNpcDefs"
 	));
+	private static final Set<String> PVP_ACTIVATION_KEYS = Set.of(
+		"activeInOpenWorldPvp",
+		"activeInPvpMinigames"
+	);
 
 	private final DynamicLineOfSightConfig config;
 	private final ConfigManager configManager;
@@ -86,6 +90,10 @@ final class DynamicLineOfSightConfigTransfer
 		}
 
 		sections = Collections.unmodifiableList(Arrays.asList(
+			new Section("pvpActivation", "PvP activation", Arrays.asList(
+				"activeInOpenWorldPvp",
+				"activeInPvpMinigames"
+			)),
 			new Section("npcLos", "NPC line of sight", Arrays.asList(
 				"enableNpcLos",
 				"enableNpcLosMenu",
@@ -139,6 +147,7 @@ final class DynamicLineOfSightConfigTransfer
 		return new Section("fixedRange" + number, "Fixed Range " + number, Arrays.asList(
 			"drawFixedRange" + number,
 			"highlightEnemiesWithinFixedRange" + number,
+			"fixedRange" + number + "LosMode",
 			"fixedRange" + number + "Distance",
 			"fixedRange" + number + "OutlineColor",
 			"fixedRange" + number + "FillColor",
@@ -451,6 +460,17 @@ final class DynamicLineOfSightConfigTransfer
 				Integer.parseInt(value);
 				return true;
 			}
+			if (type != null && type.isEnum())
+			{
+				for (Object constant : type.getEnumConstants())
+				{
+					if (((Enum<?>) constant).name().equals(value))
+					{
+						return true;
+					}
+				}
+				return false;
+			}
 			if (type == Keybind.class)
 			{
 				String[] parts = value.split(":", -1);
@@ -536,6 +556,11 @@ final class DynamicLineOfSightConfigTransfer
 
 	private boolean isControlKey(String key)
 	{
+		if (PVP_ACTIVATION_KEYS.contains(key))
+		{
+			return false;
+		}
+
 		ConfigItemDescriptor descriptor = itemDescriptors.get(key);
 		if (descriptor == null)
 		{

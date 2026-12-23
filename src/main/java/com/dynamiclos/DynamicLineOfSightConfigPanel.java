@@ -56,6 +56,7 @@ import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
@@ -323,12 +324,26 @@ public class DynamicLineOfSightConfigPanel extends PluginPanel
 		{
 			item.add(createKeybindButton(itemDescriptor), BorderLayout.EAST);
 		}
+		else if (type != null && type.isEnum())
+		{
+			item.add(createEnumComboBox(itemDescriptor, type), BorderLayout.EAST);
+		}
 		else
 		{
 			item.add(new JLabel("Unsupported setting type"), BorderLayout.EAST);
 		}
 
 		return item;
+	}
+
+	private JComboBox<Object> createEnumComboBox(ConfigItemDescriptor itemDescriptor, Class<?> type)
+	{
+		String key = itemDescriptor.getItem().keyName();
+		JComboBox<Object> comboBox = new JComboBox<>(type.getEnumConstants());
+		Object value = configManager.getConfiguration(PLUGIN_CONFIG_GROUP, key, type);
+		comboBox.setSelectedItem(value);
+		comboBox.addActionListener(event -> configManager.setConfiguration(PLUGIN_CONFIG_GROUP, key, comboBox.getSelectedItem()));
+		return comboBox;
 	}
 
 	private JSpinner createIntSpinner(ConfigItemDescriptor itemDescriptor)
@@ -468,6 +483,8 @@ public class DynamicLineOfSightConfigPanel extends PluginPanel
 	{
 		switch (sectionId)
 		{
+			case "pvpActivation":
+				return "<html>Includes the open-world PvP and PvP minigame activation settings.</html>";
 			case "npcLos":
 				return "<html>Includes non-default melee/ranged/magic/hybrid NPC definitions and their styling.</html>";
 			case "virtualNpc":

@@ -53,7 +53,10 @@ import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.NPC;
+import net.runelite.api.Player;
+import net.runelite.api.WorldType;
 import net.runelite.api.WorldView;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuEntryAdded;
@@ -139,6 +142,12 @@ public class DynamicLineOfSightPlugin extends Plugin
 	private static final int LONGRANGE_STYLE_INDEX = 3;
 	private static final int LONGRANGE_EXTENSION = 2;
 	private static final Set<Integer> LONGRANGE_STYLE_IDS = Set.of(3, 5, 7, 19, 24);
+	// Deserted Island and Wild Varrock maps; the Ferox Enclave lobby is intentionally excluded.
+	private static final Set<Integer> LMS_REGION_IDS = Set.of(
+		13658, 13659, 13660, 13914, 13915, 13916, 13918, 13919, 13920,
+		14174, 14175, 14176, 14430, 14431, 14432
+	);
+	private static final int PVP_WORLD_COMBAT_LEVEL_RANGE = 15;
 
 
 	private int equippedWeaponId = -1;
@@ -226,6 +235,106 @@ public class DynamicLineOfSightPlugin extends Plugin
 	private static boolean isPluginConfig(ConfigChanged event)
 	{
 		return event.getGroup().equals(PLUGIN_CONFIG_GROUP);
+	}
+
+	/**
+	 * Return true when PvP-mode player lines of sight are enabled in the current area.
+	 */
+	boolean isPvpAreaActive()
+	{
+		Set<WorldType> worldTypes = client.getWorldType();
+		if (config.activeInOpenWorldPvp() && (isInWilderness()
+			|| worldTypes.contains(WorldType.PVP)
+			|| worldTypes.contains(WorldType.DEADMAN)))
+		{
+			return true;
+		}
+
+		return config.activeInPvpMinigames()
+			&& (worldTypes.contains(WorldType.PVP_ARENA) || isInLms());
+	}
+
+	private boolean isInWilderness()
+	{
+		return client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) == 1;
+	}
+
+	private boolean isInLms()
+	{
+		if (!client.getWorldType().contains(WorldType.LAST_MAN_STANDING))
+		{
+			return false;
+		}
+
+		WorldView worldView = client.getTopLevelWorldView();
+		if (worldView == null || worldView.getMapRegions() == null)
+		{
+			return false;
+		}
+
+		for (int region : worldView.getMapRegions())
+		{
+			if (LMS_REGION_IDS.contains(region))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Check the PvP area, team, and combat-level restrictions for another player.
+	 */
+	boolean canAttackPlayer(Player otherPlayer)
+	{
+		Player localPlayer = client.getLocalPlayer();
+		if (localPlayer == null || otherPlayer == null || otherPlayer == localPlayer || otherPlayer.getWorldArea() == null)
+		{
+			return false;
+		}
+
+		if (localPlayer.getTeam() > 0 && localPlayer.getTeam() == otherPlayer.getTeam())
+		{
+			return false;
+		}
+
+		Set<WorldType> worldTypes = client.getWorldType();
+		if (worldTypes.contains(WorldType.LAST_MAN_STANDING))
+		{
+			return isInLms();
+		}
+
+		boolean inPvpArea = client.getVarbitValue(VarbitID.PVP_AREA_CLIENT) == 1;
+		if (worldTypes.contains(WorldType.PVP_ARENA))
+		{
+			return inPvpArea;
+		}
+
+		boolean inWilderness = isInWilderness();
+		if (worldTypes.contains(WorldType.DEADMAN))
+		{
+			return inWilderness || inPvpArea;
+		}
+
+		int combatLevelDifference = Math.abs(localPlayer.getCombatLevel() - otherPlayer.getCombatLevel());
+		if (inWilderness)
+		{
+			int wildernessLevel = getWildernessLevel(localPlayer.getWorldLocation());
+			int pvpWorldBonus = worldTypes.contains(WorldType.PVP) ? PVP_WORLD_COMBAT_LEVEL_RANGE : 0;
+			return combatLevelDifference <= wildernessLevel + pvpWorldBonus;
+		}
+
+		return worldTypes.contains(WorldType.PVP) && inPvpArea
+			&& combatLevelDifference <= PVP_WORLD_COMBAT_LEVEL_RANGE;
+	}
+
+	private static int getWildernessLevel(WorldPoint worldPoint)
+	{
+		if (worldPoint.getY() > 3520)
+		{
+			return (worldPoint.getY() - 3520) / 8 + 1;
+		}
+		return (worldPoint.getY() - 9920) / 8 + 1;
 	}
 
 	@Subscribe

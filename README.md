@@ -7,6 +7,13 @@ The following lines of sight may be drawn around the player:
 
 Each line of sight can be drawn with its own outline and fill color.
 
+### PvM and PvP modes
+Each player line of sight has a Line of sight mode setting: PvM only, PvP only, or PvM & PvP. Modes default to PvM only. The selected mode controls both the line of sight and its NPC highlights. For example, setting Max Attack Range to PvP only provides the 10-tile overlay used for PvP without displaying it during PvM.
+
+The PvP activation section controls where PvP-mode lines of sight are enabled. Open-world PvP covers the Wilderness and PvP/Deadman worlds; PvP minigames covers Last Man Standing and Emir's Arena. Both groups are enabled by default. PvP-world overlays can be enabled throughout the world, including safe zones; this does not cause players in safe zones to be highlighted.
+
+When enemy highlighting is enabled for a range in PvP only or PvM & PvP mode, attackable players in range are outlined as well as NPCs. Player highlighting respects the selected PvP areas, actual PvP combat zones, team restrictions, combat-level brackets, and line of sight. NPC-only line of sight features are not affected by these settings.
+
 During Fortis Colosseum trials, the active Myopia tier will be factored into all attack ranges with the exception of the manual spell cast. <br>
 Furthermore, a keybind may be defined to allow the player line of sight to be toggled on/off by pressing it. The on/off state is remembered across sessions by default; this can be changed using Remember LoS toggle state in Extra configurations.
 
@@ -31,7 +38,7 @@ A separate keybind can be configured to toggle NPC lines of sight on/off. The on
 Selected NPCs can have their lines of sight drawn without being hovered over. This can be useful when several NPCs threaten tiles at the same time, making it impractical to hover over each NPC individually.<br>
 NPCs can be added to the Always shown NPCs list using the same `<NPC_NAME>|<ATTACK_RANGE>` or `<NPC_ID>|<ATTACK_RANGE>` format described above. The `1*` suffix for diagonal melee range is also supported. These lines of sight have their own configurable outline color, fill color, and line width.<br>
 The feature can be enabled or disabled using Enable always shown NPC LoS in the Toggles & Keybinds section, without clearing the configured NPC list. It also requires Enable NPC LoS and respects the NPC LoS toggle keybind.<br>
-The NPC LoS hold keybind is not required: while the feature is enabled, lines of sight are drawn for all matching NPCs that are currently present and alive.<br><br>
+The NPC LoS hold keybind is not required: while the feature is enabled, lines of sight are drawn for all matching NPCs that are currently present and alive.<br>
 
 The always shown NPC list is empty by default, so existing behavior is unchanged.<br> 
 
@@ -46,7 +53,7 @@ _Example of the virtual NPC line of sight that resembles a Javelin colossus behi
 If Add sidebar panel in Extra configurations is enabled, a sidebar button is added that opens the plugin configuration directly. The sidebar provides the same settings as the regular configuration panel and changes are shared between both panels. This option is disabled by default.<br><br>
 
 ### Import/export configurations
-The sidebar's Import/export configurations section can copy selected NPC, virtual NPC, always shown NPC, and fixed range configurations to the clipboard and import them later. Checkbox and keybind settings are never transferred. Styling can be excluded during export or ignored during import. Exports are automatically wrapped in a fenced code block for sharing on Discord and can be pasted directly into the importer.<br>
+The sidebar's Import/export configurations section can copy selected PvP activation, NPC, virtual NPC, always shown NPC, and fixed range configurations to the clipboard and import them later. PvP activation is optional and is not selected by default. Other checkbox and keybind settings are never transferred. Styling can be excluded during export or ignored during import. Exports are automatically wrapped in a fenced code block for sharing on Discord and can be pasted directly into the importer.<br>
 Only non-default NPC definitions are exported. Imported NPC definitions are merged into their corresponding lists: existing entries with the same name or numeric ID are removed, and the imported entries are appended at the bottom so they take precedence. Invalid copied sections are not offered for import.<br><br>
 
 ## Examples

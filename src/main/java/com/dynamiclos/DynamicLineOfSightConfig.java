@@ -127,9 +127,17 @@ public interface DynamicLineOfSightConfig extends Config
 	String fixedRange5Section = "fixedRange5Section";
 
 	@ConfigSection(
+		name = "PvP activation",
+		description = "Choose which types of PvP enable player lines of sight set to PvP only or PvM & PvP",
+		position = 11,
+		closedByDefault = true
+	)
+	String pvpActivationSection = "pvpActivationSection";
+
+	@ConfigSection(
 		name = "Extra configurations",
 		description = "Very specific configurations for fine-tuning the plugin behaviour",
-		position = 11,
+		position = 12,
 		closedByDefault = true
 	)
 	String extraConfigurationsSection = "extraConfigurationsSection";
@@ -137,7 +145,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigSection(
 		name = "Import/export configurations",
 		description = "Copy selected configurations between clients or RuneLite profiles",
-		position = 12,
+		position = 13,
 		closedByDefault = true
 	)
 	String importExportSection = "importExportSection";
@@ -194,7 +202,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "highlightAttackableEnemies",
 		name = "Highlight active weapon range enemies",
-		description = "If checked, enemies that can be directly attacked are given an outline",
+		description = "Highlight NPCs in range; PvP modes also highlight attackable players",
 		position = 9,
 		section = togglesSection
 	)
@@ -212,7 +220,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "highlightEnemiesWithinMaxRange",
 		name = "Highlight max range enemies",
-		description = "If checked, enemies within 10 tiles or less range are highlighted",
+		description = "Highlight NPCs within 10 tiles; PvP modes also highlight attackable players",
 		position = 11,
 		section = togglesSection
 	)
@@ -230,7 +238,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "highlightEnemiesWithinFixedRange1",
 		name = "Highlight enemies in range 1",
-		description = "If checked, highlight enemies in attack range of the configured distance.",
+		description = "Highlight NPCs in range; PvP modes also highlight attackable players.",
 		position = 13,
 		section = togglesSection
 	)
@@ -248,7 +256,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "highlightEnemiesWithinFixedRange2",
 		name = "Highlight enemies in range 2",
-		description = "If checked, highlight enemies in attack range of the configured distance.",
+		description = "Highlight NPCs in range; PvP modes also highlight attackable players.",
 		position = 15,
 		section = togglesSection
 	)
@@ -266,7 +274,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "highlightEnemiesWithinFixedRange3",
 		name = "Highlight enemies in range 3",
-		description = "If checked, highlight enemies in attack range of the configured distance.",
+		description = "Highlight NPCs in range; PvP modes also highlight attackable players.",
 		position = 17,
 		section = togglesSection
 	)
@@ -284,7 +292,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "highlightEnemiesWithinFixedRange4",
 		name = "Highlight enemies in range 4",
-		description = "If checked, highlight enemies in attack range of the configured distance.",
+		description = "Highlight NPCs in range; PvP modes also highlight attackable players.",
 		position = 19,
 		section = togglesSection
 	)
@@ -302,7 +310,7 @@ public interface DynamicLineOfSightConfig extends Config
 	@ConfigItem(
 		keyName = "highlightEnemiesWithinFixedRange5",
 		name = "Highlight enemies in range 5",
-		description = "If checked, highlight enemies in attack range of the configured distance.",
+		description = "Highlight NPCs in range; PvP modes also highlight attackable players.",
 		position = 21,
 		section = togglesSection
 	)
@@ -316,6 +324,29 @@ public interface DynamicLineOfSightConfig extends Config
 //		section = togglesSection
 //	)
 //	default boolean enableVirtualNpcLos() { return false; }
+
+
+	// =========================================
+	// PVP ACTIVATION
+	// =========================================
+
+	@ConfigItem(
+		keyName = "activeInOpenWorldPvp",
+		name = "Open-world PvP",
+		description = "Enable PvP-mode player lines of sight in the Wilderness and on PvP and Deadman worlds",
+		position = 0,
+		section = pvpActivationSection
+	)
+	default boolean activeInOpenWorldPvp() { return true; }
+
+	@ConfigItem(
+		keyName = "activeInPvpMinigames",
+		name = "PvP minigames",
+		description = "Enable PvP-mode player lines of sight during Last Man Standing and on Emir's Arena worlds",
+		position = 1,
+		section = pvpActivationSection
+	)
+	default boolean activeInPvpMinigames() { return true; }
 
 
 	// =========================================
@@ -623,6 +654,15 @@ public interface DynamicLineOfSightConfig extends Config
 	// ACTIVE WEAPON RANGE ITEMS
 	// =========================================
 
+	@ConfigItem(
+		keyName = "activeWeaponLosMode",
+		name = "Line of sight mode",
+		description = "Show the active weapon line of sight and its NPC highlights in PvM, PvP, or both",
+		position = 0,
+		section = activeWeaponSection
+	)
+	default PlayerLosMode activeWeaponLosMode() { return PlayerLosMode.PVM; }
+
 	@Alpha
 	@ConfigItem(
 		keyName = "activeWeaponOutlineColor",
@@ -657,6 +697,15 @@ public interface DynamicLineOfSightConfig extends Config
 	// MAX ATTACK RANGE ITEMS
 	// =========================================
 
+	@ConfigItem(
+		keyName = "maxRangeLosMode",
+		name = "Line of sight mode",
+		description = "Show the max range line of sight and its NPC highlights in PvM, PvP, or both",
+		position = 0,
+		section = maxRangeSection
+	)
+	default PlayerLosMode maxRangeLosMode() { return PlayerLosMode.PVM; }
+
 	@Alpha
 	@ConfigItem(
 		keyName = "maxRangeOutlineColor",
@@ -690,6 +739,15 @@ public interface DynamicLineOfSightConfig extends Config
 	// =========================================
 	// FIXED RANGE 1 ITEMS
 	// =========================================
+
+	@ConfigItem(
+		keyName = "fixedRange1LosMode",
+		name = "Line of sight mode",
+		description = "Show this line of sight and its NPC highlights in PvM, PvP, or both",
+		position = 0,
+		section = fixedRange1Section
+	)
+	default PlayerLosMode fixedRange1LosMode() { return PlayerLosMode.PVM; }
 
 	@Range(min = 1)
 	@ConfigItem(
@@ -735,6 +793,15 @@ public interface DynamicLineOfSightConfig extends Config
 	// FIXED RANGE 2 ITEMS
 	// =========================================
 
+	@ConfigItem(
+		keyName = "fixedRange2LosMode",
+		name = "Line of sight mode",
+		description = "Show this line of sight and its NPC highlights in PvM, PvP, or both",
+		position = 0,
+		section = fixedRange2Section
+	)
+	default PlayerLosMode fixedRange2LosMode() { return PlayerLosMode.PVM; }
+
 	@Range(min = 1)
 	@ConfigItem(
 		keyName = "fixedRange2Distance",
@@ -778,6 +845,15 @@ public interface DynamicLineOfSightConfig extends Config
 	// =========================================
 	// FIXED RANGE 3 ITEMS
 	// =========================================
+
+	@ConfigItem(
+		keyName = "fixedRange3LosMode",
+		name = "Line of sight mode",
+		description = "Show this line of sight and its NPC highlights in PvM, PvP, or both",
+		position = 0,
+		section = fixedRange3Section
+	)
+	default PlayerLosMode fixedRange3LosMode() { return PlayerLosMode.PVM; }
 
 	@Range(min = 1)
 	@ConfigItem(
@@ -823,6 +899,15 @@ public interface DynamicLineOfSightConfig extends Config
 	// FIXED RANGE 4 ITEMS
 	// =========================================
 
+	@ConfigItem(
+		keyName = "fixedRange4LosMode",
+		name = "Line of sight mode",
+		description = "Show this line of sight and its NPC highlights in PvM, PvP, or both",
+		position = 0,
+		section = fixedRange4Section
+	)
+	default PlayerLosMode fixedRange4LosMode() { return PlayerLosMode.PVM; }
+
 	@Range(min = 1)
 	@ConfigItem(
 		keyName = "fixedRange4Distance",
@@ -866,6 +951,15 @@ public interface DynamicLineOfSightConfig extends Config
 	// =========================================
 	// FIXED RANGE 5 ITEMS
 	// =========================================
+
+	@ConfigItem(
+		keyName = "fixedRange5LosMode",
+		name = "Line of sight mode",
+		description = "Show this line of sight and its NPC highlights in PvM, PvP, or both",
+		position = 0,
+		section = fixedRange5Section
+	)
+	default PlayerLosMode fixedRange5LosMode() { return PlayerLosMode.PVM; }
 
 	@Range(min = 1)
 	@ConfigItem(
