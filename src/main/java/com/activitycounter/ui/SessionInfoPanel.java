@@ -222,7 +222,6 @@ public class SessionInfoPanel extends JPanel
 		JMenuItem hideNotesItem = new JMenuItem("Hide notes panel");
 		hideNotesItem.addActionListener(e -> { configListener.toggleShowNotes(); updateInfo(displayedSession); });
 		notesMenu.add(hideNotesItem);
-		notesArea.setComponentPopupMenu(notesMenu);
 
 		// --- Score Menu ---
 		JPopupMenu scoreMenu = new JPopupMenu();
@@ -296,6 +295,24 @@ public class SessionInfoPanel extends JPanel
 		scoreMenu.add(resetScoresItem);
 		scoreMenu.add(changeLabelItem);
 		scoreLabel.setComponentPopupMenu(scoreMenu);
+	}
+
+	/**
+	 * Shows or hides the notes field and updates the containing layout when its visibility changes.
+	 */
+	private void setNotesVisible(boolean visible)
+	{
+		if (notesScrollPane.isVisible() == visible)
+		{
+			return;
+		}
+
+		notesScrollPane.setVisible(visible);
+
+		// Invalidate the outer layout too, so the space used by the notes field is released.
+		revalidate();
+		parentPanel.revalidate();
+		parentPanel.repaint();
 	}
 
 	/**
@@ -377,9 +394,9 @@ public class SessionInfoPanel extends JPanel
 					if (!notesArea.hasFocus()) {
 						notesArea.setText(sessionToDisplay.getNotes() != null ? sessionToDisplay.getNotes() : "");
 					}
-					notesScrollPane.setVisible(true);
+					setNotesVisible(true);
 				} else {
-					notesScrollPane.setVisible(false);
+					setNotesVisible(false);
 				}
 
 				// Warning Check
@@ -407,7 +424,7 @@ public class SessionInfoPanel extends JPanel
 				endTimeLabel.setVisible(false);
 				scoreLabel.setVisible(false);
 				warningLabel.setVisible(false);
-				notesScrollPane.setVisible(false);
+				setNotesVisible(false);
 			}
 
 			// Force the UI container to recalculate layout constraints so the elements shift seamlessly

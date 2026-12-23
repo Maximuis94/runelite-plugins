@@ -76,6 +76,8 @@ public class PresetManager
 		// Session state & Hidden configs
 		"pinnedActivities",
 		"hourlyRateActivities",
+		"activityTargets",
+		"percentageTargetActivities",
 		"hiddenActivities",
 		"pinScoreOverlay",
 		"scoreHourlyRate",
@@ -86,6 +88,7 @@ public class PresetManager
 		"confirmTerminateSession",
 		"enableSessionConfigurations",
 		"mergeSlayerTaskCounts ",
+		"useCompactNotation",
 		"showSessionDuration",
 		"showStartTime",
 		"showEndTime",

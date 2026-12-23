@@ -383,15 +383,93 @@ public class MagicSpellListener extends AbstractListenerLeaf
 			}
 		}
 
-		for (int i = 0; i < consumedElements.length; i++)
+		return consumedProvidersMatch(expectedElements);
+	}
+
+	/**
+	 * Matches physical rune consumption against a spell cost. A combination rune can satisfy
+	 * only one of its elements per cast, rather than counting towards both at once.
+	 */
+	private boolean consumedProvidersMatch(int[] expectedElements)
+	{
+		int[] remainingElements = expectedElements.clone();
+		List<RuneProvider> combinationProviders = new ArrayList<>();
+		List<Integer> combinationAmounts = new ArrayList<>();
+
+		for (RuneProvider provider : RuneProvider.values())
 		{
-			if (consumedElements[i] != expectedElements[i])
+			if (provider.isInfinite()) continue;
+
+			int amount = pendingConsumedProviders[provider.ordinal()];
+			if (amount == 0) continue;
+
+			int elementCount = provider.getProvidedElements().size();
+			if (elementCount == 1)
+			{
+				RuneElement element = provider.getProvidedElements().iterator().next();
+				int elementIndex = element.ordinal();
+				if (amount > remainingElements[elementIndex])
+				{
+					return false;
+				}
+				remainingElements[elementIndex] -= amount;
+			}
+			else if (elementCount == 2)
+			{
+				combinationProviders.add(provider);
+				combinationAmounts.add(amount);
+			}
+			else
 			{
 				return false;
 			}
 		}
 
-		return true;
+		return allocateCombinationRunes(combinationProviders, combinationAmounts, 0, remainingElements);
+	}
+
+	private boolean allocateCombinationRunes(
+		List<RuneProvider> providers,
+		List<Integer> amounts,
+		int providerIndex,
+		int[] remainingElements)
+	{
+		if (providerIndex == providers.size())
+		{
+			for (int remaining : remainingElements)
+			{
+				if (remaining != 0) return false;
+			}
+			return true;
+		}
+
+		RuneElement[] elements = providers.get(providerIndex).getProvidedElements().toArray(new RuneElement[0]);
+		int firstElement = elements[0].ordinal();
+		int secondElement = elements[1].ordinal();
+		int amount = amounts.get(providerIndex);
+
+		// Try every possible split, since one cast may use the same combination rune for both elements.
+		for (int firstAmount = 0; firstAmount <= amount; firstAmount++)
+		{
+			int secondAmount = amount - firstAmount;
+			if (firstAmount > remainingElements[firstElement] || secondAmount > remainingElements[secondElement])
+			{
+				continue;
+			}
+
+			remainingElements[firstElement] -= firstAmount;
+			remainingElements[secondElement] -= secondAmount;
+
+			if (allocateCombinationRunes(providers, amounts, providerIndex + 1, remainingElements))
+			{
+				return true;
+			}
+
+			remainingElements[firstElement] += firstAmount;
+			remainingElements[secondElement] += secondAmount;
+		}
+
+		return false;
 	}
 
 	/**

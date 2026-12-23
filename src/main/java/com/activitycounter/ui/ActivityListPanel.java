@@ -38,6 +38,7 @@ import java.awt.Font;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import javax.swing.Box;
@@ -170,6 +171,7 @@ public class ActivityListPanel extends JPanel
 
 		// --- TOGGLE /HR CONTEXT MENU ITEM ---
 		boolean isHourly = configListener.isHourlyRate(kc.getTrackingId());
+		int targetCount = configListener.getActivityTarget(kc.getTrackingId());
 		JMenuItem toggleHourlyItem = new JMenuItem(isHourly ? "Show absolute count" : "Show per hour (/hr)");
 		toggleHourlyItem.addActionListener(e -> {
 			if (activity != null) {
@@ -226,6 +228,43 @@ public class ActivityListPanel extends JPanel
 		});
 		popupMenu.add(setScoreItem);
 
+		JMenuItem setTargetItem = new JMenuItem("Set target count for " + kc.getName());
+		setTargetItem.addActionListener(e -> {
+			if (activity == null) return;
+
+			int currentTarget = configListener.getActivityTarget(activity.getId());
+			String input = JOptionPane.showInputDialog(this,
+				"Enter target count for " + kc.getName() + " (0 disables the target):", currentTarget);
+			if (input == null) return;
+
+			try
+			{
+				int newTarget = Integer.parseInt(input.trim());
+				if (newTarget < 0)
+				{
+					JOptionPane.showMessageDialog(this, "The target must be a non-negative whole number.", "Error", JOptionPane.ERROR_MESSAGE);
+					return;
+				}
+				configListener.setActivityTarget(activity, newTarget);
+				parentPanel.refreshKcContainer();
+			}
+			catch (NumberFormatException ex)
+			{
+				JOptionPane.showMessageDialog(this, "Invalid number format. Please enter a whole number.", "Error", JOptionPane.ERROR_MESSAGE);
+			}
+		});
+		popupMenu.add(setTargetItem);
+
+		JMenuItem toggleTargetFormatItem = new JMenuItem();
+		toggleTargetFormatItem.addActionListener(e -> {
+			if (activity != null)
+			{
+				configListener.toggleTargetPercentage(activity);
+				parentPanel.refreshKcContainer();
+			}
+		});
+		popupMenu.add(toggleTargetFormatItem);
+
 		// Dynamic In-Game Overlay Pin Menu
 		JMenuItem pinItem = new JMenuItem();
 		JMenuItem moveToTopItem = new JMenuItem("Move to overlay top");
@@ -238,6 +277,12 @@ public class ActivityListPanel extends JPanel
 				boolean isPinned = plugin.isActivityPinned(activity);
 				pinItem.setText(isPinned ? "Remove from ingame overlay" : "Add to ingame overlay");
 				moveToTopItem.setVisible(isPinned);
+
+				boolean hasTarget = activity != null && configListener.getActivityTarget(activity.getId()) > 0;
+				toggleTargetFormatItem.setVisible(hasTarget);
+				toggleTargetFormatItem.setText(configListener.isTargetPercentage(kc.getTrackingId())
+					? "Show target progress as current / target"
+					: "Show target progress as percentage");
 			}
 			@Override public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {}
 			@Override public void popupMenuCanceled(PopupMenuEvent e) {}
@@ -254,42 +299,96 @@ public class ActivityListPanel extends JPanel
 		JLabel nameLabel = new JLabel(kc.getName());
 		nameLabel.setForeground(Color.WHITE);
 
-		// --- COMPUTE COUNT OR /HR STRING ---
-		String countDisplay;
-		if (isHourly)
-		{
-			int seconds = sessionToDisplay.getSecondsPassed();
-			if (seconds > 0)
-			{
-				double hours = seconds / 3600.0;
-				double ratePerHour = kc.getSessionKc() / hours;
-
-				if (ratePerHour >= 100.0)
-				{
-					countDisplay = String.format("%,d/hr", Math.round(ratePerHour));
-				}
-				else
-				{
-					countDisplay = String.format("%,.1f/hr", ratePerHour);
-				}
-			}
-			else
-			{
-				countDisplay = "0/hr";
-			}
-		}
-		else
-		{
-			countDisplay = String.format("%,d", kc.getSessionKc());
-		}
+		// Use the same formatting path for the sidebar and pinned in-game overlay.
+		String countDisplay = formatActivityCount(
+			kc.getSessionKc(),
+			sessionToDisplay.getSecondsPassed(),
+			isHourly,
+			targetCount,
+			configListener.isTargetPercentage(kc.getTrackingId()),
+			plugin.getConfig().useCompactNotation()
+		);
 
 		JLabel countLabel = new JLabel(countDisplay);
-		countLabel.setForeground(ColorScheme.BRAND_ORANGE);
+		countLabel.setForeground(targetCount > 0 && kc.getSessionKc() >= targetCount
+			? ColorScheme.PROGRESS_COMPLETE_COLOR
+			: ColorScheme.BRAND_ORANGE);
+		if (targetCount > 0)
+		{
+			countLabel.setToolTipText("Exact target progress: "
+				+ String.format("%,d / %,d", kc.getSessionKc(), targetCount));
+		}
+
+		// Make the full row, including its labels, open the same per-activity menu.
+		nameLabel.setComponentPopupMenu(popupMenu);
+		countLabel.setComponentPopupMenu(popupMenu);
 
 		kcPanel.add(nameLabel, BorderLayout.WEST);
 		kcPanel.add(countLabel, BorderLayout.EAST);
 
 		return kcPanel;
+	}
+
+	static String formatActivityCount(int count, int secondsPassed, boolean isHourly, int target, boolean showPercentage,
+		boolean useCompactNotation)
+	{
+		if (target > 0)
+		{
+			return formatTargetProgress(count, target, showPercentage, useCompactNotation);
+		}
+		return ActivityCounterPlugin.formatCountDisplay(count, secondsPassed, isHourly);
+	}
+
+	static String formatTargetProgress(int count, int target, boolean showPercentage, boolean useCompactNotation)
+	{
+		if (target <= 0)
+		{
+			return String.format("%,d", count);
+		}
+		if (showPercentage)
+		{
+			double percentage = count * 100.0 / target;
+			return String.format("%,.1f%%", percentage);
+		}
+		if (useCompactNotation && (Math.abs((long) count) >= 100_000 || target >= 100_000))
+		{
+			return formatCompactNumber(count) + "/" + formatCompactNumber(target);
+		}
+		return String.format("%,d / %,d", count, target);
+	}
+
+	private static String formatCompactNumber(int value)
+	{
+		long absoluteValue = Math.abs((long) value);
+		if (absoluteValue < 1_000)
+		{
+			return Integer.toString(value);
+		}
+
+		double divisor;
+		String suffix;
+		if (absoluteValue >= 1_000_000_000)
+		{
+			divisor = 1_000_000_000.0;
+			suffix = "B";
+		}
+		else if (absoluteValue >= 1_000_000)
+		{
+			divisor = 1_000_000.0;
+			suffix = "M";
+		}
+		else
+		{
+			divisor = 1_000.0;
+			suffix = "k";
+		}
+
+		String formatted = String.format(Locale.ROOT, "%.1f", value / divisor);
+		if (formatted.endsWith(".0"))
+		{
+			formatted = formatted.substring(0, formatted.length() - 2);
+		}
+		return formatted + suffix;
 	}
 
 	private void attachHeaderContextMenu(JComponent headerComponent, java.util.List<TrackedActivity> categoryActivities)

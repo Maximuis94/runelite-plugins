@@ -147,27 +147,33 @@ public class ActivityCounterPanel extends PluginPanel
 		add(activityListPanel, BorderLayout.CENTER);
 
 		// Force the JTabbedPane to shrink/expand based on the currently selected tab
-		topTabs.addChangeListener(e -> {
-			Component selected = topTabs.getSelectedComponent();
-			if (selected != null)
-			{
-				// Calculate the height of the tab content + ~35px for the tab header bar
-				int requiredHeight = selected.getPreferredSize().height + 35;
+		topTabs.addChangeListener(e -> updateSelectedTabSize());
 
-				// Apply the new height (width is 0 because BorderLayout automatically stretches width to 100%)
-				topTabs.setPreferredSize(new Dimension(0, requiredHeight));
-
-				// Force the main panel layout to update instantly
-				revalidate();
-				repaint();
-			}
-		});
+		// Adding the listener does not fire an event for the initial selection, so size it explicitly.
+		updateSelectedTabSize();
 
 		// Force the visual state to correctly sync before the plugin even renders
 		updatePauseButtonState();
 
 		Timer updateTimer = new Timer(1000, e -> updateTime());
 		updateTimer.start();
+	}
+
+	private void updateSelectedTabSize()
+	{
+		Component selected = topTabs.getSelectedComponent();
+		if (selected == null)
+		{
+			return;
+		}
+
+		// Calculate the height of the tab content + ~35px for the tab header bar.
+		int requiredHeight = selected.getPreferredSize().height + 35;
+
+		// BorderLayout stretches the width, so only the selected tab's height needs to be fixed.
+		topTabs.setPreferredSize(new Dimension(0, requiredHeight));
+		revalidate();
+		repaint();
 	}
 
 	public void forceActiveSessionSelection()
@@ -193,6 +199,9 @@ public class ActivityCounterPanel extends PluginPanel
 			boolean loggedIn = plugin.isLoggedIn();
 
 			sessionControlPanel.updateUIState(loggedIn, activeSession);
+
+			// Selecting an archived session reveals Rename/Delete and increases the required tab height.
+			updateSelectedTabSize();
 
 			updatePauseButtonState();
 

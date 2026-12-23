@@ -42,6 +42,7 @@ public final class PluginConstants {
 	public static final String CONFIG_KEY_ACTIVITY_GROUP_GRAND_EXCHANGE = "enableGeListener";
 	public static final String CONFIG_KEY_ACTIVITY_GROUP_HERBLORE = "enableHerbloreListener";
 	public static final String CONFIG_KEY_ACTIVITY_GROUP_MAGIC_SPELLS = "enableMagicSpellListener";
+	public static final String CONFIG_KEY_ACTIVITY_GROUP_SQIRK = "enableSqirkListener";
 
 	public static final int MAX_ITEM_ID = 35000;
 	public static final int MAX_DELTA = Integer.MAX_VALUE;
@@ -73,6 +74,8 @@ public final class PluginConstants {
 		public static final int WEEDS_RAKED = 2442;
 		public static final int PICKPOCKET_SUCCESS = 2581;
 		public static final int LOGS_BURNT = 2596;
+		public static final int IRON_DOOR_OPEN = 71;
+		public static final int SQIRK_FRUIT_PICKED = 3407;
 	}
 
 	// Pre-defined integer arrays with SoundIDs
@@ -86,6 +89,7 @@ public final class PluginConstants {
 	public static final class RegionID {
 		public static final int MASTERING_MIXOLOGY_BASEMENT = 5521;
 		public static final int CRYSTAL_CHEST_REGION_ID = 11573;
+		public static final int SORCERESS_GARDEN = 11605;
 
 	}
 }

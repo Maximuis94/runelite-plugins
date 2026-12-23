@@ -34,6 +34,7 @@ import com.activitycounter.listeners.conditional.FarmingListener;
 import com.activitycounter.listeners.conditional.GrandExchangeListener;
 import com.activitycounter.listeners.conditional.HerbloreListener;
 import com.activitycounter.listeners.conditional.MagicSpellListener;
+import com.activitycounter.listeners.conditional.SqirkListener;
 import com.activitycounter.listeners.core.ChatMessageListener;
 import com.activitycounter.listeners.core.ConfigListener;
 import com.activitycounter.listeners.core.EquippedItemListener;
@@ -214,6 +215,9 @@ public class ActivityCounterPlugin extends Plugin
 	@Inject
 	private HerbloreListener herbloreListener;
 
+	@Inject
+	private SqirkListener sqirkListener;
+
 	@Getter
 	@Inject
 	private SpriteManager spriteManager;
@@ -257,6 +261,7 @@ public class ActivityCounterPlugin extends Plugin
 			herbloreListener,
 			magicSpellListener,
 			grandExchangeTaxListener,
+			sqirkListener,
 		};
 	}
 

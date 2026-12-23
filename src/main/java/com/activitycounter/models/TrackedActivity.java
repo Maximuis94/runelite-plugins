@@ -260,6 +260,16 @@ public enum TrackedActivity
 	PEST_CONTROL_POINTS(2214, "Pest control points", Category.MINI_GAMES, TrackerType.CHAT_MESSAGE),
 	TITHE_FARM_POINTS(2215, "Tithe Farm points", Category.MINI_GAMES, TrackerType.VARBIT_VALUE, new int[]{HOSIDIUS_TITHE_REWARDPOINTS}, TrackedActivity.UNBOUNDED_DELTA, false, null),
 	GIANTS_FOUNDRY_POINTS(2216, "Giants' Foundry points", Category.MINI_GAMES, TrackerType.VARPLAYER_VALUE, new int[]{GIANTS_FOUNDRY_REWARD_SHOP_POINTS}, TrackedActivity.UNBOUNDED_DELTA, false, null),
+	SQIRK_SPRING_PICKED(2217, "Spring Sq'irks picked", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_SUMMER_PICKED(2218, "Summer Sq'irks picked", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_AUTUMN_PICKED(2219, "Autumn Sq'irks picked", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_WINTER_PICKED(2220, "Winter Sq'irks picked", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_SPRING_JUICE_MADE(2221, "Spring Sq'irk juice made", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_SUMMER_JUICE_MADE(2222, "Summer Sq'irk juice made", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_AUTUMN_JUICE_MADE(2223, "Autumn Sq'irk juice made", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_WINTER_JUICE_MADE(2224, "Winter Sq'irk juice made", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_ELEMENTAL_CATCHES(2225, "Caught by Sq'irk elementals", Category.MINI_GAMES, TrackerType.CUSTOM),
+	SQIRK_HERBS_PICKED(2226, "Sq'irk herbs picked", Category.MINI_GAMES, TrackerType.CUSTOM),
 
 	// --- SKILLING (2300 - 2399) ---
 	FISH_CAUGHT(2301, "Fish caught", Category.SKILLING, TrackerType.VARPLAYER_VALUE, new int[]{TRACKING_FISH_CAUGHT}, TrackedActivity.UNBOUNDED_DELTA, false, null),
@@ -305,6 +315,11 @@ public enum TrackedActivity
 	SACRIFICES_SPARED(2334, "Offerings spared", Category.SKILLING, TrackerType.CHAT_MESSAGE),
 	SACRIFICES_MADE(2335 , "Bones offered", Category.SKILLING, TrackerType.SOUND_EFFECT, PluginConstants.SoundID.ALTAR_OFFER_SOUND_ID),
 	BIRD_EGGS_OFFERED(2336, "Bird eggs offered", Category.SKILLING, TrackerType.CHAT_MESSAGE),
+
+	SAPPHIRES_MINED(2343, "Sapphires mined", Category.SKILLING, TrackerType.CHAT_MESSAGE),
+	EMERALDS_MINED(2344, "Emeralds mined", Category.SKILLING, TrackerType.CHAT_MESSAGE),
+	RUBIES_MINED(2345, "Rubies mined", Category.SKILLING, TrackerType.CHAT_MESSAGE),
+	DIAMONDS_MINED(2346, "Diamonds mined", Category.SKILLING, TrackerType.CHAT_MESSAGE),
 
 	// --- SUPPLIES (2400 - 2499) ---
 	POTIONS_SIPPED(2401, "Potions sipped", Category.SUPPLIES, TrackerType.VARPLAYER_VALUE, new int[]{TRACKING_POTIONS_SIPPED}, TrackedActivity.UNBOUNDED_DELTA, false, null),

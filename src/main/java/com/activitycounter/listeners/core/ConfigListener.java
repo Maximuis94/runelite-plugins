@@ -59,15 +59,22 @@ public class ConfigListener extends AbstractListenerNode
 	private final static String HIDDEN_ACTIVITIES_CONFIG_KEY = "hiddenActivities";
 	private final static String ACTIVITY_SCORES_CONFIG_KEY = "activityScores";
 	private final static String HOURLY_RATE_CONFIG_KEY = "hourlyRateActivities";
+	private final static String ACTIVITY_TARGETS_CONFIG_KEY = "activityTargets";
+	private final static String PERCENTAGE_TARGETS_CONFIG_KEY = "percentageTargetActivities";
+	private final static String SHOW_NOTES_CONFIG_KEY = "showNotesTextBox";
 
 	private final boolean[] visibilityCache = new boolean[MAX_TRACKING_ID + 1];
 	private final int[] categorySortCache = new int[Category.values().length];
 	private final float[] scoreCache = new float[MAX_TRACKING_ID + 1];
+	private final int[] targetCache = new int[MAX_TRACKING_ID + 1];
+	private final boolean[] targetPercentageCache = new boolean[MAX_TRACKING_ID + 1];
 
 	public void buildAllCaches() {
 		parseHiddenActivities();
 		cacheCategorySortOrder();
 		parseActivityScores();
+		parseActivityTargets();
+		buildTargetPercentageCache();
 		loadPinnedActivitiesConfig();
 	}
 
@@ -167,6 +174,10 @@ public class ConfigListener extends AbstractListenerNode
 			parseHiddenActivities();
 		} else if (key.equals(ACTIVITY_SCORES_CONFIG_KEY)) {
 			parseActivityScores();
+		} else if (key.equals(ACTIVITY_TARGETS_CONFIG_KEY)) {
+			parseActivityTargets();
+		} else if (key.equals(PERCENTAGE_TARGETS_CONFIG_KEY)) {
+			buildTargetPercentageCache();
 		} else if (key.startsWith("sort")) {
 			cacheCategorySortOrder();
 		}
@@ -268,6 +279,106 @@ public class ConfigListener extends AbstractListenerNode
 		}
 
 		configManager.setConfiguration(PluginConstants.CONFIG_GROUP, HOURLY_RATE_CONFIG_KEY, sb.toString());
+	}
+
+	private void parseActivityTargets()
+	{
+		Arrays.fill(targetCache, 0);
+		String raw = config.activityTargets();
+		if (raw == null || raw.trim().isEmpty()) return;
+
+		for (String entry : raw.split(","))
+		{
+			String[] parts = entry.split(":");
+			if (parts.length != 2) continue;
+
+			try
+			{
+				int target = Integer.parseInt(parts[1].trim());
+				if (target < 0) continue;
+
+				String configId = parts[0].trim();
+				for (TrackedActivity activity : TrackedActivity.values())
+				{
+					if (activity.getConfigId().equals(configId))
+					{
+						targetCache[activity.getId()] = target;
+						break;
+					}
+				}
+			}
+			catch (NumberFormatException ignored) {}
+		}
+	}
+
+	public int getActivityTarget(int activityId)
+	{
+		return activityId >= 0 && activityId < targetCache.length ? targetCache[activityId] : 0;
+	}
+
+	public void setActivityTarget(TrackedActivity activity, int target)
+	{
+		if (activity == null || target < 0) return;
+
+		int id = activity.getId();
+		if (id < 0 || id >= targetCache.length) return;
+		targetCache[id] = target;
+
+		StringBuilder sb = new StringBuilder();
+		for (TrackedActivity act : TrackedActivity.values())
+		{
+			int activityTarget = targetCache[act.getId()];
+			if (activityTarget > 0)
+			{
+				if (sb.length() > 0) sb.append(",");
+				sb.append(act.getConfigId()).append(":").append(activityTarget);
+			}
+		}
+		configManager.setConfiguration(PluginConstants.CONFIG_GROUP, ACTIVITY_TARGETS_CONFIG_KEY, sb.toString());
+	}
+
+	public void buildTargetPercentageCache()
+	{
+		Arrays.fill(targetPercentageCache, false);
+		String raw = config.percentageTargetActivities();
+		if (raw == null || raw.trim().isEmpty()) return;
+
+		for (String part : raw.split(","))
+		{
+			try
+			{
+				int id = Integer.parseInt(part.trim());
+				if (id >= 0 && id < targetPercentageCache.length)
+				{
+					targetPercentageCache[id] = true;
+				}
+			}
+			catch (NumberFormatException ignored) {}
+		}
+	}
+
+	public boolean isTargetPercentage(int activityId)
+	{
+		return activityId >= 0 && activityId < targetPercentageCache.length && targetPercentageCache[activityId];
+	}
+
+	public void toggleTargetPercentage(TrackedActivity activity)
+	{
+		if (activity == null || getActivityTarget(activity.getId()) <= 0) return;
+
+		int id = activity.getId();
+		targetPercentageCache[id] = !targetPercentageCache[id];
+
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < targetPercentageCache.length; i++)
+		{
+			if (targetPercentageCache[i])
+			{
+				if (sb.length() > 0) sb.append(",");
+				sb.append(i);
+			}
+		}
+		configManager.setConfiguration(PluginConstants.CONFIG_GROUP, PERCENTAGE_TARGETS_CONFIG_KEY, sb.toString());
 	}
 
 	public void disableActivity(TrackedActivity activity) {
@@ -388,7 +499,7 @@ public class ConfigListener extends AbstractListenerNode
 
 	public void toggleShowNotes()
 	{
-		configManager.setConfiguration(PluginConstants.CONFIG_GROUP, "showNotes", !config.showNotes());
+		configManager.setConfiguration(PluginConstants.CONFIG_GROUP, SHOW_NOTES_CONFIG_KEY, !config.showNotes());
 	}
 
 	public void toggleShowSessionDuration()

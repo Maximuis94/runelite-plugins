@@ -98,6 +98,16 @@ public interface ActivityCounterConfig extends Config {
 	)
 	default boolean mergeSlayerTaskCounts () { return false; }
 
+	@ConfigItem(
+		keyName = "useCompactNotation",
+		name = "Use compact notation",
+		description = "If checked, large target progress values use compact k/M/B suffixes in the sidebar and in-game overlay.<br>" +
+			"Exact values remain available in the sidebar tooltip.",
+		position = 4,
+		section = generalSection
+	)
+	default boolean useCompactNotation() { return true; }
+
 	// --- UI ---
 
 	@ConfigItem(
@@ -203,6 +213,15 @@ public interface ActivityCounterConfig extends Config {
 		section = categoryFilterSection
 	)
 	default boolean enableHerbloreListener() { return false; }
+
+	@ConfigItem(
+		keyName = PluginConstants.CONFIG_KEY_ACTIVITY_GROUP_SQIRK,
+		name = "Count Sq'irk activities",
+		description = "If checked, Sq'irk fruit and herbs picked, juice made, and elemental catches in the Sorceress' Garden are counted.",
+		position = 5,
+		section = categoryFilterSection
+	)
+	default boolean enableSqirkListener() { return true; }
 
 
 	// --- SORTING ---
@@ -409,6 +428,28 @@ public interface ActivityCounterConfig extends Config {
 		hidden = true
 	)
 	default String hourlyRateActivities()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "activityTargets",
+		name = "Activity Targets",
+		description = "Hidden config for per-activity target counts",
+		hidden = true
+	)
+	default String activityTargets()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "percentageTargetActivities",
+		name = "Percentage Target Activities",
+		description = "Activities configured to display target progress as a percentage",
+		hidden = true
+	)
+	default String percentageTargetActivities()
 	{
 		return "";
 	}

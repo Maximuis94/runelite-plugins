@@ -91,6 +91,12 @@ public class ChatMessageListener extends AbstractListenerNode
 	private static final String ELVEN_CRYSTAL_CHESTS_PREFIX = "You have opened the crystal chest ";
 	private static final String NEW_COLLECTION_LOG_PREFIX = "New item added to your collection log:";
 
+	private static final String GEM_MINED_PREFIX = "You just found a";
+	private static final String SAPPHIRE_MINED_SUFFIX = "sapphire!";
+	private static final String EMERALD_MINED_SUFFIX = "emerald!";
+	private static final String RUBY_MINED_SUFFIX = "ruby!";
+	private static final String DIAMOND_MINED_SUFFIX = "diamond!";
+
 	private static final String CRYSTAL_CHESTS_MESSAGE = "You find some treasure in the chest!";
 	private static final int MASTERING_MIXOLOGY_REGION_ID = 5521;
 	private static final String MIXOLOGY_DIGWEED_PICKED_MESSAGE = "You collect a handful of digweed.";
@@ -187,6 +193,7 @@ public class ChatMessageListener extends AbstractListenerNode
 		register((msg, type, region) -> processRegionSpecificMessages(msg, region));
 		register((msg, type, region) -> processEquipmentChatMessages(msg));
 		register((msg, type, region) -> identifyChestOpened(msg));
+		register((msg, type, region) -> identifyGemMined(msg));
 		register((msg, type, region) -> processGeneralMessages(msg));
 	}
 
@@ -308,6 +315,33 @@ public class ChatMessageListener extends AbstractListenerNode
 			}
 			else
 				log.warn("Encountered a message with CHESTS_PREFIX='{}', but was unable to match it with a chest. Message={}", CHESTS_PREFIX, message);
+			return true;
+		}
+		return false;
+	}
+
+	private boolean identifyGemMined(String message)
+	{
+		if (message.startsWith(GEM_MINED_PREFIX))
+		{
+			if (message.endsWith(SAPPHIRE_MINED_SUFFIX))
+			{
+				plugin.increaseCountByOne(TrackedActivity.SAPPHIRES_MINED.getId());
+			}
+			else if (message.endsWith(EMERALD_MINED_SUFFIX))
+			{
+				plugin.increaseCountByOne(TrackedActivity.EMERALDS_MINED.getId());
+			}
+			else if (message.endsWith(RUBY_MINED_SUFFIX))
+			{
+				plugin.increaseCountByOne(TrackedActivity.RUBIES_MINED.getId());
+			}
+			else if (message.endsWith(DIAMOND_MINED_SUFFIX))
+			{
+				plugin.increaseCountByOne(TrackedActivity.DIAMONDS_MINED.getId());
+			}
+			else
+				log.warn("Encountered a message with GEM_MINED_PREFIX='{}', but was unable to match it with a gem. Message={}", GEM_MINED_PREFIX, message);
 			return true;
 		}
 		return false;

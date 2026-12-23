@@ -94,19 +94,27 @@ public class ActivityCounterOverlay extends OverlayPanel
 			for (TrackedActivity activity : pinnedActivities)
 			{
 				Count count = activeSession.getKillCount(activity.getId());
-				if (count == null || count.getSessionKc() == 0) continue;
+				if (count == null) continue;
+
+				int target = configListener.getActivityTarget(activity.getId());
+				if (count.getSessionKc() == 0 && target <= 0) continue;
 
 				boolean isHourly = configListener.isHourlyRate(activity.getId());
-				String formattedValue = ActivityCounterPlugin.formatCountDisplay(
+				String formattedValue = ActivityListPanel.formatActivityCount(
 					count.getSessionKc(),
 					secondsPassed,
-					isHourly
+					isHourly,
+					target,
+					configListener.isTargetPercentage(activity.getId()),
+					config.useCompactNotation()
 				);
 
 				panelComponent.getChildren().add(LineComponent.builder()
 					.left(count.getName())
 					.right(formattedValue)
-					.rightColor(ColorScheme.BRAND_ORANGE)
+					.rightColor(target > 0 && count.getSessionKc() >= target
+						? ColorScheme.PROGRESS_COMPLETE_COLOR
+						: ColorScheme.BRAND_ORANGE)
 					.build());
 			}
 		}
