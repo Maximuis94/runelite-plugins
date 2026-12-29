@@ -53,7 +53,6 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import net.runelite.client.ui.ColorScheme;
@@ -298,21 +297,11 @@ public class SessionInfoPanel extends JPanel
 	}
 
 	/**
-	 * Shows or hides the notes field and updates the containing layout when its visibility changes.
+	 * Shows or hides the notes field and reports whether the layout changed.
 	 */
-	private void setNotesVisible(boolean visible)
+	private boolean setNotesVisible(boolean visible)
 	{
-		if (notesScrollPane.isVisible() == visible)
-		{
-			return;
-		}
-
-		notesScrollPane.setVisible(visible);
-
-		// Invalidate the outer layout too, so the space used by the notes field is released.
-		revalidate();
-		parentPanel.revalidate();
-		parentPanel.repaint();
+		return SwingUiUtils.setVisibleIfChanged(notesScrollPane, visible);
 	}
 
 	/**
@@ -320,116 +309,157 @@ public class SessionInfoPanel extends JPanel
 	 */
 	public void updateInfo(Session sessionToDisplay)
 	{
-		this.displayedSession = sessionToDisplay;
+		SwingUiUtils.runOnEdt(() -> updateInfoOnEdt(sessionToDisplay));
+	}
 
-		SwingUtilities.invokeLater(() -> {
-			if (sessionToDisplay != null) {
+	private void updateInfoOnEdt(Session sessionToDisplay)
+	{
+		displayedSession = sessionToDisplay;
+		boolean layoutChanged;
 
-				// Time Passed
-				if (sessionToDisplay.isInProgress() && !config.showSessionDuration()) {
-					timePassedLabel.setText("");
-				} else {
-					int totalSeconds = sessionToDisplay.getSecondsPassed();
-					int hours = totalSeconds / 3600;
-					int minutes = (totalSeconds % 3600) / 60;
-					int seconds = totalSeconds % 60;
-					timePassedLabel.setText(String.format("Time passed: %02d:%02d:%02d", hours, minutes, seconds));
-				}
+		if (sessionToDisplay != null)
+		{
+			updateTimePassed(sessionToDisplay);
+			layoutChanged = updateStartAndEndTimes(sessionToDisplay);
+			layoutChanged |= updateScore(sessionToDisplay);
+			layoutChanged |= updateNotes(sessionToDisplay);
+			layoutChanged |= updateWarning(sessionToDisplay);
+		}
+		else
+		{
+			layoutChanged = clearInfo();
+		}
 
-				// Start Time
-				if (config.showStartTime() && sessionToDisplay.getStartTime() != null) {
-					startTimeLabel.setText("Started: " + formatter.format(sessionToDisplay.getStartTime()));
-					startTimeLabel.setVisible(true);
-				} else {
-					startTimeLabel.setVisible(false);
-				}
+		if (layoutChanged)
+		{
+			revalidate();
+			parentPanel.revalidate();
+			repaint();
+		}
+	}
 
-				// End Time
-				if (config.showEndTime() && sessionToDisplay.getEndTime() != null && !sessionToDisplay.isInProgress()) {
-					endTimeLabel.setText("Ended: " + formatter.format(sessionToDisplay.getEndTime()));
-					endTimeLabel.setVisible(true);
-				} else {
-					endTimeLabel.setVisible(false);
-				}
+	private void updateTimePassed(Session sessionToDisplay)
+	{
+		if (sessionToDisplay.isInProgress() && !config.showSessionDuration())
+		{
+			SwingUiUtils.setTextIfChanged(timePassedLabel, "");
+			return;
+		}
 
-				// Score Logic
-				boolean hasScore = false;
-				float totalScore = 0f;
+		int totalSeconds = sessionToDisplay.getSecondsPassed();
+		int hours = totalSeconds / 3600;
+		int minutes = (totalSeconds % 3600) / 60;
+		int seconds = totalSeconds % 60;
+		SwingUiUtils.setTextIfChanged(timePassedLabel,
+			String.format("Time passed: %02d:%02d:%02d", hours, minutes, seconds));
+	}
 
-				for (Count kc : sessionToDisplay.getAllKillCounts()) {
-					if (kc.getScore() != 0f) {
-						hasScore = true;
-					}
-					totalScore += kc.getSessionKc() * kc.getScore();
-				}
+	private boolean updateStartAndEndTimes(Session sessionToDisplay)
+	{
+		boolean showStartTime = config.showStartTime() && sessionToDisplay.getStartTime() != null;
+		if (showStartTime)
+		{
+			SwingUiUtils.setTextIfChanged(startTimeLabel,
+				"Started: " + formatter.format(sessionToDisplay.getStartTime()));
+		}
 
-				if (hasScore) {
-					String scoreDisplayStr;
-					if (config.scoreHourlyRate()) {
-						int secondsPassed = sessionToDisplay.getSecondsPassed();
-						if (secondsPassed > 0) {
-							double hours = secondsPassed / 3600.0;
-							double rate = totalScore / hours;
-							if (rate >= 100.0) scoreDisplayStr = String.format("%,d/hr", Math.round(rate));
-							else scoreDisplayStr = String.format("%,.2f/hr", rate);
-						} else {
-							scoreDisplayStr = "0/hr";
-						}
-					} else {
-						if (Math.abs(totalScore - Math.round(totalScore)) < 0.0001) {
-							scoreDisplayStr = String.format("%,d", Math.round(totalScore));
-						} else {
-							scoreDisplayStr = String.format("%,.2f", totalScore);
-						}
-					}
+		boolean showEndTime = config.showEndTime()
+			&& sessionToDisplay.getEndTime() != null
+			&& !sessionToDisplay.isInProgress();
+		if (showEndTime)
+		{
+			SwingUiUtils.setTextIfChanged(endTimeLabel,
+				"Ended: " + formatter.format(sessionToDisplay.getEndTime()));
+		}
 
-					scoreLabel.setText(String.format("%s: %s", config.customScoreLabel(), scoreDisplayStr));
-					scoreLabel.setVisible(true);
-				} else {
-					scoreLabel.setVisible(false);
-				}
+		boolean layoutChanged = SwingUiUtils.setVisibleIfChanged(startTimeLabel, showStartTime);
+		layoutChanged |= SwingUiUtils.setVisibleIfChanged(endTimeLabel, showEndTime);
+		return layoutChanged;
+	}
 
-				// Notes
-				if (config.showNotes()) {
-					if (!notesArea.hasFocus()) {
-						notesArea.setText(sessionToDisplay.getNotes() != null ? sessionToDisplay.getNotes() : "");
-					}
-					setNotesVisible(true);
-				} else {
-					setNotesVisible(false);
-				}
+	private boolean updateScore(Session sessionToDisplay)
+	{
+		boolean hasScore = false;
+		float totalScore = 0f;
+		for (Count kc : sessionToDisplay.getAllKillCounts())
+		{
+			if (kc.getScore() != 0f)
+			{
+				hasScore = true;
+			}
+			totalScore += kc.getSessionKc() * kc.getScore();
+		}
 
-				// Warning Check
-				if (sessionToDisplay.isInProgress()) {
-					long secondsSinceStart = sessionToDisplay.getStartTime() != null
-						? Duration.between(sessionToDisplay.getStartTime(), Instant.now()).getSeconds()
-						: 0;
+		if (hasScore)
+		{
+			String scoreDisplay = formatScore(totalScore, sessionToDisplay.getSecondsPassed());
+			SwingUiUtils.setTextIfChanged(scoreLabel,
+				String.format("%s: %s", config.customScoreLabel(), scoreDisplay));
+		}
+		return SwingUiUtils.setVisibleIfChanged(scoreLabel, hasScore);
+	}
 
-					boolean hasKc = sessionToDisplay.getAllKillCounts().stream().anyMatch(c -> c.getSessionKc() > 0);
-
-					if (secondsSinceStart < 8 || !hasKc) {
-						// The manager handles all HTML building and state evaluation dynamically
-						warningLabel.setText(idleMessageManager.getIdleMessage());
-						warningLabel.setVisible(true);
-					} else {
-						warningLabel.setVisible(false);
-					}
-				} else {
-					warningLabel.setVisible(false);
-				}
-
-			} else {
-				timePassedLabel.setText("Time passed: NA");
-				startTimeLabel.setVisible(false);
-				endTimeLabel.setVisible(false);
-				scoreLabel.setVisible(false);
-				warningLabel.setVisible(false);
-				setNotesVisible(false);
+	private String formatScore(float totalScore, int secondsPassed)
+	{
+		if (config.scoreHourlyRate())
+		{
+			if (secondsPassed <= 0)
+			{
+				return "0/hr";
 			}
 
-			// Force the UI container to recalculate layout constraints so the elements shift seamlessly
-			revalidate();
-			repaint();
-		});
+			double hours = secondsPassed / 3600.0;
+			double rate = totalScore / hours;
+			return rate >= 100.0
+				? String.format("%,d/hr", Math.round(rate))
+				: String.format("%,.2f/hr", rate);
+		}
+
+		return Math.abs(totalScore - Math.round(totalScore)) < 0.0001
+			? String.format("%,d", Math.round(totalScore))
+			: String.format("%,.2f", totalScore);
+	}
+
+	private boolean updateNotes(Session sessionToDisplay)
+	{
+		if (config.showNotes())
+		{
+			String notes = sessionToDisplay.getNotes() != null ? sessionToDisplay.getNotes() : "";
+			if (!notesArea.hasFocus() && !notesArea.getText().equals(notes))
+			{
+				notesArea.setText(notes);
+			}
+			return setNotesVisible(true);
+		}
+		return setNotesVisible(false);
+	}
+
+	private boolean updateWarning(Session sessionToDisplay)
+	{
+		boolean showWarning = false;
+		if (sessionToDisplay.isInProgress())
+		{
+			long secondsSinceStart = sessionToDisplay.getStartTime() != null
+				? Duration.between(sessionToDisplay.getStartTime(), Instant.now()).getSeconds()
+				: 0;
+			boolean hasKc = sessionToDisplay.getAllKillCounts().stream().anyMatch(c -> c.getSessionKc() > 0);
+			showWarning = secondsSinceStart < 8 || !hasKc;
+			if (showWarning)
+			{
+				SwingUiUtils.setTextIfChanged(warningLabel, idleMessageManager.getIdleMessage());
+			}
+		}
+		return SwingUiUtils.setVisibleIfChanged(warningLabel, showWarning);
+	}
+
+	private boolean clearInfo()
+	{
+		SwingUiUtils.setTextIfChanged(timePassedLabel, "Time passed: NA");
+		boolean layoutChanged = SwingUiUtils.setVisibleIfChanged(startTimeLabel, false);
+		layoutChanged |= SwingUiUtils.setVisibleIfChanged(endTimeLabel, false);
+		layoutChanged |= SwingUiUtils.setVisibleIfChanged(scoreLabel, false);
+		layoutChanged |= SwingUiUtils.setVisibleIfChanged(warningLabel, false);
+		layoutChanged |= setNotesVisible(false);
+		return layoutChanged;
 	}
 }

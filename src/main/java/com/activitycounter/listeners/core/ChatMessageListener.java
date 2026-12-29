@@ -39,6 +39,7 @@ import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.util.Text;
 
@@ -92,10 +93,10 @@ public class ChatMessageListener extends AbstractListenerNode
 	private static final String NEW_COLLECTION_LOG_PREFIX = "New item added to your collection log:";
 
 	private static final String GEM_MINED_PREFIX = "You just found a";
-	private static final String SAPPHIRE_MINED_SUFFIX = "sapphire!";
-	private static final String EMERALD_MINED_SUFFIX = "emerald!";
-	private static final String RUBY_MINED_SUFFIX = "ruby!";
-	private static final String DIAMOND_MINED_SUFFIX = "diamond!";
+	private static final String SAPPHIRE_MINED_SUFFIX = "apphire!";
+	private static final String EMERALD_MINED_SUFFIX = "merald!";
+	private static final String RUBY_MINED_SUFFIX = "uby!";
+	private static final String DIAMOND_MINED_SUFFIX = "iamond!";
 
 	private static final String CRYSTAL_CHESTS_MESSAGE = "You find some treasure in the chest!";
 	private static final int MASTERING_MIXOLOGY_REGION_ID = 5521;
@@ -132,6 +133,8 @@ public class ChatMessageListener extends AbstractListenerNode
 	private static final String GENIE_RANDOM_EVENT_PREFIX = "Genie|Ah, so you are there,";
 	private static final String MIME_RANDOM_EVENT_AFFIX = "Yeah, I'd love to do a mime show.";
 	private static final String RICK_RANDOM_EVENT_PREFIX = "Rick Turpentine|Today is your lucky day,";
+
+	private static final String CRYSTAL_CHARGES_PRESERVED_PREFIX = "Your Elven Signet preserves a charge on your crystal ";
 
 	private static final Map<String, TrackedActivity> AGILITY_COURSES = new HashMap<>();
 
@@ -320,8 +323,20 @@ public class ChatMessageListener extends AbstractListenerNode
 		return false;
 	}
 
+	private boolean hasChargedElvenSignet()
+	{
+		int ringId = equippedItemListener.getRingId();
+		return ringId == ItemID.ELVEN_SIGNET || ringId == ItemID.CELESTIAL_SIGNET_CHARGED;
+	}
+
 	private boolean identifyGemMined(String message)
 	{
+		if (hasChargedElvenSignet() && message.startsWith(CRYSTAL_CHARGES_PRESERVED_PREFIX))
+		{
+			plugin.increaseCountByOne(TrackedActivity.CRYSTAL_CHARGES_PRESERVED.getId());
+			return true;
+		}
+
 		if (message.startsWith(GEM_MINED_PREFIX))
 		{
 			if (message.endsWith(SAPPHIRE_MINED_SUFFIX))

@@ -320,6 +320,7 @@ public enum TrackedActivity
 	EMERALDS_MINED(2344, "Emeralds mined", Category.SKILLING, TrackerType.CHAT_MESSAGE),
 	RUBIES_MINED(2345, "Rubies mined", Category.SKILLING, TrackerType.CHAT_MESSAGE),
 	DIAMONDS_MINED(2346, "Diamonds mined", Category.SKILLING, TrackerType.CHAT_MESSAGE),
+	CRYSTAL_CHARGES_PRESERVED(2347, "Crystal charges saved", Category.OTHER, TrackerType.CHAT_MESSAGE),
 
 	// --- SUPPLIES (2400 - 2499) ---
 	POTIONS_SIPPED(2401, "Potions sipped", Category.SUPPLIES, TrackerType.VARPLAYER_VALUE, new int[]{TRACKING_POTIONS_SIPPED}, TrackedActivity.UNBOUNDED_DELTA, false, null),

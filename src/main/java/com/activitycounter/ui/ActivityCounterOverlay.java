@@ -63,8 +63,6 @@ public class ActivityCounterOverlay extends OverlayPanel
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		panelComponent.setPreferredSize(new Dimension(200, 0));
-
 		Session activeSession = plugin.getCurrentSession();
 		if (activeSession == null || !activeSession.isInProgress())
 		{
@@ -100,7 +98,7 @@ public class ActivityCounterOverlay extends OverlayPanel
 				if (count.getSessionKc() == 0 && target <= 0) continue;
 
 				boolean isHourly = configListener.isHourlyRate(activity.getId());
-				String formattedValue = ActivityListPanel.formatActivityCount(
+				String formattedValue = ActivityCountFormatter.formatActivityCount(
 					count.getSessionKc(),
 					secondsPassed,
 					isHourly,

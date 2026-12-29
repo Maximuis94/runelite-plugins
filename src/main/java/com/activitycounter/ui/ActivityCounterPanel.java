@@ -42,13 +42,13 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
+import java.util.Objects;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.PluginPanel;
@@ -75,7 +75,7 @@ public class ActivityCounterPanel extends PluginPanel
 	private final SessionInfoPanel sessionInfoPanel;
 	private final HelpControlPanel helpControlPanel;
 	private final ActivityListPanel activityListPanel;
-	private final IdleMessageManager idleMessageManager;
+	private final Timer updateTimer;
 
 	public ActivityCounterPanel(
 		ActivityCounterPlugin plugin,
@@ -94,7 +94,6 @@ public class ActivityCounterPanel extends PluginPanel
 		this.presetControlPanel = new PresetControlPanel(presetManager, this, plugin);
 		this.sessionInfoPanel = new SessionInfoPanel(plugin, configListener, config, soundEffectListener, this, idleMessageManager);
 		this.activityListPanel = new ActivityListPanel(plugin, configListener, this);
-		this.idleMessageManager = idleMessageManager;
 		this.helpControlPanel = new HelpControlPanel();
 
 		topTabs = new JTabbedPane();
@@ -155,7 +154,8 @@ public class ActivityCounterPanel extends PluginPanel
 		// Force the visual state to correctly sync before the plugin even renders
 		updatePauseButtonState();
 
-		Timer updateTimer = new Timer(1000, e -> updateTime());
+		updateTimer = new Timer(1000, e -> refreshActivityCounts());
+		updateTimer.setCoalesce(true);
 		updateTimer.start();
 	}
 
@@ -167,8 +167,13 @@ public class ActivityCounterPanel extends PluginPanel
 			return;
 		}
 
-		// Calculate the height of the tab content + ~35px for the tab header bar.
-		int requiredHeight = selected.getPreferredSize().height + 35;
+		// Calculate the height of the tab content plus the tab header bar.
+		int requiredHeight = selected.getPreferredSize().height + TOP_TAB_HEIGHT;
+		Dimension currentSize = topTabs.getPreferredSize();
+		if (currentSize != null && currentSize.width == 0 && currentSize.height == requiredHeight)
+		{
+			return;
+		}
 
 		// BorderLayout stretches the width, so only the selected tab's height needs to be fixed.
 		topTabs.setPreferredSize(new Dimension(0, requiredHeight));
@@ -186,34 +191,57 @@ public class ActivityCounterPanel extends PluginPanel
 		sessionControlPanel.reloadComboBox();
 	}
 
+	/**
+	 * Updates time, score, hourly rates, and count labels without changing the panel structure.
+	 */
 	public void updateTime()
 	{
-		Session sessionToDisplay = sessionControlPanel.getSelectedSession();
-		sessionInfoPanel.updateInfo(sessionToDisplay);
+		refreshActivityCounts();
 	}
 
+	/**
+	 * Lightweight refresh for counter changes. Session controls and tab layouts are deliberately left untouched.
+	 */
+	public void refreshActivityCounts()
+	{
+		SwingUiUtils.runOnEdt(() ->
+		{
+			Session sessionToDisplay = sessionControlPanel.getSelectedSession();
+			sessionInfoPanel.updateInfo(sessionToDisplay);
+			activityListPanel.updateCounts(sessionToDisplay);
+		});
+	}
+
+	/**
+	 * Full refresh for session selection, configuration, sorting, and visibility changes.
+	 */
 	public void refreshKcContainer()
 	{
-		SwingUtilities.invokeLater(() -> {
+		SwingUiUtils.runOnEdt(() ->
+		{
 			Session activeSession = plugin.getCurrentSession();
-			boolean loggedIn = plugin.isLoggedIn();
-
-			sessionControlPanel.updateUIState(loggedIn, activeSession);
-
-			// Selecting an archived session reveals Rename/Delete and increases the required tab height.
+			sessionControlPanel.updateUIState(plugin.isLoggedIn(), activeSession);
 			updateSelectedTabSize();
-
-			updatePauseButtonState();
+			updatePauseButtonStateOnEdt();
 
 			Session sessionToDisplay = sessionControlPanel.getSelectedSession();
-			updateTime();
+			sessionInfoPanel.updateInfo(sessionToDisplay);
 			activityListPanel.updateList(sessionToDisplay);
 		});
 	}
 
+	/**
+	 * Releases EDT resources owned by this panel when the plugin is shut down.
+	 */
+	public void shutDown()
+	{
+		updateTimer.stop();
+	}
+
 	public void updatePresetsTabVisibility()
 	{
-		SwingUtilities.invokeLater(() -> {
+		SwingUiUtils.runOnEdt(() ->
+		{
 			boolean show = plugin.getConfig().showPresetsTab();
 			int index = topTabs.indexOfComponent(presetControlPanel);
 
@@ -221,56 +249,50 @@ public class ActivityCounterPanel extends PluginPanel
 			{
 				// Insert the raw tab, then inject the fixed-width label over it
 				topTabs.insertTab(null, null, presetControlPanel, null, 1);
-				topTabs.setTabComponentAt(1, createTabLabel(presetIcon, "Presets", 55, 30));
+				topTabs.setTabComponentAt(1, createTabLabel(presetIcon, "Presets", TOP_TAB_WIDTH, 30));
 			}
 			else if (!show && index != -1)
 			{
 				// Remove it if it is currently visible
 				topTabs.removeTabAt(index);
 			}
+			updateSelectedTabSize();
 		});
 	}
 
 	public void updatePauseButtonState()
 	{
-		SwingUtilities.invokeLater(() -> {
-			boolean hasActiveSession = plugin.getCurrentSession() != null && plugin.getCurrentSession().isInProgress();
-			boolean isPaused = plugin.isSessionPaused() || !hasActiveSession;
-			ImageIcon iconToDisplay = isPaused ? playIcon : pauseIcon;
+		SwingUiUtils.runOnEdt(this::updatePauseButtonStateOnEdt);
+	}
 
-			if (iconToDisplay != null)
-			{
-				pauseButton.setText("");
-				pauseButton.setIcon(iconToDisplay);
-				// Ensures the icon remains visible even when setEnabled(false) is active
-				pauseButton.setDisabledIcon(iconToDisplay);
-			}
-			else
-			{
-				pauseButton.setIcon(null);
-				pauseButton.setDisabledIcon(null);
-				pauseButton.setText(isPaused ? "►" : "||");
-			}
+	private void updatePauseButtonStateOnEdt()
+	{
+		boolean hasActiveSession = plugin.getCurrentSession() != null && plugin.getCurrentSession().isInProgress();
+		boolean isPaused = plugin.isSessionPaused() || !hasActiveSession;
+		ImageIcon iconToDisplay = isPaused ? playIcon : pauseIcon;
+		String textToDisplay = iconToDisplay == null ? (isPaused ? "►" : "||") : "";
+		String tooltip = !hasActiveSession
+			? "No active session"
+			: plugin.isSessionPaused() ? "Resume session" : "Pause session";
 
-			// Correctly silences and grays out the button when no session exists
+		if (!Objects.equals(pauseButton.getIcon(), iconToDisplay))
+		{
+			pauseButton.setIcon(iconToDisplay);
+		}
+		if (!Objects.equals(pauseButton.getDisabledIcon(), iconToDisplay))
+		{
+			// Ensures the icon remains visible even when setEnabled(false) is active
+			pauseButton.setDisabledIcon(iconToDisplay);
+		}
+		if (!Objects.equals(pauseButton.getText(), textToDisplay))
+		{
+			pauseButton.setText(textToDisplay);
+		}
+		if (pauseButton.isEnabled() != hasActiveSession)
+		{
 			pauseButton.setEnabled(hasActiveSession);
-
-			if (!hasActiveSession)
-			{
-				pauseButton.setToolTipText("No active session");
-			}
-			else if (plugin.isSessionPaused())
-			{
-				pauseButton.setToolTipText("Resume session");
-			}
-			else
-			{
-				pauseButton.setToolTipText("Pause session");
-			}
-
-			pauseButton.revalidate();
-			pauseButton.repaint();
-		});
+		}
+		SwingUiUtils.setToolTipTextIfChanged(pauseButton, tooltip);
 	}
 
 	private JLabel createTabLabel(ImageIcon icon, String tooltip, int width, int height)

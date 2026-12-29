@@ -354,6 +354,10 @@ public class ActivityCounterPlugin extends Plugin
 		dynamicallyRegisteredLeaves.clear();
 
 		clientToolbar.removeNavigation(navButton);
+		if (panel != null)
+		{
+			panel.shutDown();
+		}
 
 		if (currentSession != null)
 		{
@@ -687,7 +691,7 @@ public class ActivityCounterPlugin extends Plugin
 			storageManager.saveSession(currentSession);
 			if (panel != null)
 			{
-				panel.refreshKcContainer();
+				panel.refreshActivityCounts();
 			}
 			requiresSaveAndRefresh = false;
 		}
