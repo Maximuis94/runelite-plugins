@@ -26,7 +26,6 @@
 package com.dynamiclos;
 
 import java.awt.Color;
-import net.runelite.api.gameval.NpcID;
 
 /**
  * Static values used by the plugin
@@ -41,6 +40,11 @@ public final class PluginConstants
 	public static final int STAFF_AUTOCAST_STYLE_INDEX = 3;
 	public static final int STAFF_DEFENSIVE_AUTOCAST_STYLE_INDEX = 4;
 	public static final int SPELL_CAST_ATTACK_RANGE = 10;
+
+	// Defensive ceilings for user-controlled geometry. The menu still accepts 1-20,
+	// while manually edited NPC definitions can use larger values up to this limit.
+	public static final int MAX_CONFIGURABLE_RANGE = 64;
+	public static final int MAX_VIRTUAL_NPC_SIZE = 20;
 
 	public static final float DEFAULT_LINE_WIDTH = 1.f;
 

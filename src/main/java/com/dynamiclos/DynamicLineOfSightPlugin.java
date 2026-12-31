@@ -48,6 +48,7 @@ import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.KeyCode;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
@@ -163,8 +164,8 @@ public class DynamicLineOfSightPlugin extends Plugin
 
 	private boolean showMenuEntry = false;
 	private boolean showGameMessage = false;
-	private int MIN_CHAT_RANGE = 0;
-	private int MAX_CHAT_RANGE = 20;
+	private static final int MIN_CHAT_RANGE = 1;
+	private static final int MAX_CHAT_RANGE = 20;
 
 	private Color meleeColor;
 	private Color rangedColor;
@@ -372,9 +373,7 @@ public class DynamicLineOfSightPlugin extends Plugin
 		if (event.getContainerId() == WORN_EQUIPMENT_ID)
 		{
 			Item weapon = event.getItemContainer().getItem(WEAPON_SLOT_INDEX);
-			if (weapon == null) return;
-
-			int weaponId = weapon.getId();
+			int weaponId = weapon == null ? -1 : weapon.getId();
 			if (weaponId != equippedWeaponId)
 			{
 				log.debug("Equipped weapon changed from {} to {}", equippedWeaponId, weaponId);
@@ -429,6 +428,10 @@ public class DynamicLineOfSightPlugin extends Plugin
 						rangeStr = rangeStr.substring(0, rangeStr.length() - 1); // remove diagonal indicator if present
 					}
 					int range = Integer.parseInt(rangeStr);
+					if (range < 0 || range > PluginConstants.MAX_CONFIGURABLE_RANGE)
+					{
+						continue;
+					}
 
 					try {
 						int id = Integer.parseInt(identifier);
@@ -436,7 +439,7 @@ public class DynamicLineOfSightPlugin extends Plugin
 					} catch (NumberFormatException e) {
 						byName.put(identifier, range);
 					}
-				} catch (NumberFormatException e) { }
+				} catch (NumberFormatException ignored) { }
 			}
 		}
 		npcDistancesByName.put(style, byName);
@@ -515,7 +518,7 @@ public class DynamicLineOfSightPlugin extends Plugin
 
 		if (state == GameState.LOGGED_IN)
 		{
-			updateInColosseum();
+			initialize();
 		}
 	}
 
@@ -664,12 +667,7 @@ public class DynamicLineOfSightPlugin extends Plugin
 		}
 
 		Map<String, Integer> byName = npcDistancesByName.get(combatStyle);
-		if (byName != null && name != null && byName.containsKey(name))
-		{
-			return true;
-		}
-
-		return false;
+		return byName != null && name != null && byName.containsKey(name);
 	}
 
 	private void clearAllLos(NPC npc)
@@ -684,9 +682,9 @@ public class DynamicLineOfSightPlugin extends Plugin
 			String currentConfig = configManager.getConfiguration(PluginConstants.PLUGIN_CONFIG_GROUP, configKey);
 			if (currentConfig == null) currentConfig = "";
 
-			if (isNpcInConfig(npcName, currentConfig))
+			if (isNpcInConfig(npc, currentConfig))
 			{
-				String newConfig = removeNpcFromConfig(npcName, currentConfig);
+				String newConfig = removeNpcFromConfig(npc, currentConfig);
 				configManager.setConfiguration(PluginConstants.PLUGIN_CONFIG_GROUP, configKey, newConfig);
 				removedAny = true;
 			}
@@ -705,9 +703,7 @@ public class DynamicLineOfSightPlugin extends Plugin
 	{
 		if (showGameMessage)
 		{
-			clientThread.invokeLater(() -> {
-				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", message, "");
-			});
+			clientThread.invokeLater(() -> client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", message, ""));
 		}
 	}
 
@@ -741,7 +737,6 @@ public class DynamicLineOfSightPlugin extends Plugin
 			.onDone((input) -> {
 				try
 				{
-					String newEntry;
 					String newConfig;
 					String range;
 					String i = input.strip();
@@ -750,7 +745,7 @@ public class DynamicLineOfSightPlugin extends Plugin
 					{
 						if (hasLos)
 						{
-							newConfig = removeNpcFromConfig(npcName, existingConfig);
+							newConfig = removeNpcFromConfig(npc, existingConfig);
 							configManager.setConfiguration(PluginConstants.PLUGIN_CONFIG_GROUP, configKey, newConfig);
 							sendGameMessage("Removed " + styleFormatted + " line of sight for " + npcName);
 						}
@@ -758,23 +753,20 @@ public class DynamicLineOfSightPlugin extends Plugin
 					}
 					else if (i.equals("1*"))
 					{
-						newEntry = npcName + "|" + i;
 						range = i;
 					}
 					else
 					{
 						int rangeInt = Integer.parseInt(i);
-						range =  String.valueOf(rangeInt);
+						range = String.valueOf(rangeInt);
 
 						if (rangeInt < MIN_CHAT_RANGE || rangeInt > MAX_CHAT_RANGE)
 						{
 							sendGameMessage("Range of " + range + " is outside of the range of " + MIN_CHAT_RANGE + "-" + MAX_CHAT_RANGE + ". For a value larger than " + MAX_CHAT_RANGE + ", set it manually in config.");
 							return;
 						}
-
-						newEntry = npcName + "|" + range;
 					}
-					newConfig = existingConfig.isEmpty() ? newEntry : existingConfig + "\n" + newEntry;
+					newConfig = upsertNpcInConfig(npc, existingConfig, range);
 					configManager.setConfiguration(PluginConstants.PLUGIN_CONFIG_GROUP, configKey, newConfig);
 					sendGameMessage("Set " + styleFormatted + " line of sight range for NPC " + npcName + " to " + range);
 				}
@@ -799,23 +791,83 @@ public class DynamicLineOfSightPlugin extends Plugin
 		}
 	}
 
-	private boolean isNpcInConfig(String npcName, String currentConfig)
+	private boolean isNpcInConfig(NPC npc, String currentConfig)
 	{
-		String searchStr = npcName.toLowerCase() + "|";
-		return Arrays.stream(currentConfig.split("\n"))
+		return Arrays.stream(splitNpcConfigEntries(currentConfig))
 			.map(String::trim)
 			.filter(s -> !s.isEmpty())
-			.anyMatch(s -> s.toLowerCase().startsWith(searchStr));
+			.anyMatch(entry -> isEntryForNpc(entry, npc));
 	}
 
-	private String removeNpcFromConfig(String npcName, String currentConfig)
+	private String removeNpcFromConfig(NPC npc, String currentConfig)
 	{
-		String searchStr = npcName.toLowerCase() + "|";
-		return Arrays.stream(currentConfig.split("\n"))
+		return Arrays.stream(splitNpcConfigEntries(currentConfig))
 			.map(String::trim)
 			.filter(s -> !s.isEmpty())
-			.filter(s -> !s.toLowerCase().startsWith(searchStr))
+			.filter(entry -> !isEntryForNpc(entry, npc))
 			.collect(Collectors.joining("\n"));
+	}
+
+	/**
+	 * Replaces every existing ID or name entry for this NPC with one new entry.
+	 * An existing ID-based configuration keeps its ID identity; otherwise the NPC
+	 * name is used, matching the overlay's ID-before-name lookup behavior.
+	 */
+	private String upsertNpcInConfig(NPC npc, String currentConfig, String range)
+	{
+		String identifier = getNpcConfigIdentifier(npc, currentConfig);
+		String newEntry = identifier + "|" + range;
+		String remainingConfig = removeNpcFromConfig(npc, currentConfig);
+		return remainingConfig.isEmpty() ? newEntry : remainingConfig + "\n" + newEntry;
+	}
+
+	private String getNpcConfigIdentifier(NPC npc, String currentConfig)
+	{
+		boolean hasIdEntry = Arrays.stream(splitNpcConfigEntries(currentConfig))
+			.map(DynamicLineOfSightPlugin::getEntryNpcId)
+			.anyMatch(id -> id != null && id == npc.getId());
+		return hasIdEntry ? Integer.toString(npc.getId()) : npc.getName();
+	}
+
+	private static boolean isEntryForNpc(String entry, NPC npc)
+	{
+		Integer npcId = getEntryNpcId(entry);
+		if (npcId != null)
+		{
+			return npcId == npc.getId();
+		}
+
+		String identifier = getEntryIdentifier(entry);
+		return identifier != null && npc.getName() != null && identifier.equalsIgnoreCase(npc.getName());
+	}
+
+	private static Integer getEntryNpcId(String entry)
+	{
+		String identifier = getEntryIdentifier(entry);
+		if (identifier == null)
+		{
+			return null;
+		}
+
+		try
+		{
+			return Integer.parseInt(identifier);
+		}
+		catch (NumberFormatException ignored)
+		{
+			return null;
+		}
+	}
+
+	private static String getEntryIdentifier(String entry)
+	{
+		int separator = entry.indexOf('|');
+		return separator <= 0 ? null : entry.substring(0, separator).trim();
+	}
+
+	private static String[] splitNpcConfigEntries(String config)
+	{
+		return config.replace("\r\n", "\n").replace('\r', '\n').replace(',', '\n').split("\n");
 	}
 
 	@Getter
@@ -931,12 +983,34 @@ public class DynamicLineOfSightPlugin extends Plugin
 	 */
 	private void initialize()
 	{
-		int equippedWeaponType = client.getVarbitValue(EQUIPPED_WEAPON_TYPE_VARBIT_ID);
-		hasLongRangeWeapon = LONGRANGE_STYLE_IDS.contains(equippedWeaponType);
-		attackStyleIndex = client.getVarpValue(ATTACK_STYLE_VARP_ID);
-
+		refreshEquipmentState();
 		updateInColosseum();
 		updateCachedRange();
+	}
+
+	/**
+	 * Refreshes all equipment-dependent values together so startup and login do not
+	 * depend on a later equipment or attack-style event to complete initialization.
+	 */
+	private void refreshEquipmentState()
+	{
+		equippedWeaponId = getEquippedWeaponId();
+		equippedWeaponType = client.getVarbitValue(EQUIPPED_WEAPON_TYPE_VARBIT_ID);
+		hasLongRangeWeapon = LONGRANGE_STYLE_IDS.contains(equippedWeaponType);
+		attackStyleIndex = client.getVarpValue(ATTACK_STYLE_VARP_ID);
+		updateActiveLongRangeBonus();
+	}
+
+	private int getEquippedWeaponId()
+	{
+		ItemContainer equipment = client.getItemContainer(WORN_EQUIPMENT_ID);
+		if (equipment == null)
+		{
+			return -1;
+		}
+
+		Item weapon = equipment.getItem(WEAPON_SLOT_INDEX);
+		return weapon == null ? -1 : weapon.getId();
 	}
 
 	/**
@@ -972,7 +1046,8 @@ public class DynamicLineOfSightPlugin extends Plugin
 	 */
 	private boolean isAutocasting()
 	{
-		return equippedWeaponType == STAFF_EQUIPMENT_TYPE_ID && attackStyleIndex == STAFF_AUTOCAST_STYLE_INDEX || attackStyleIndex == STAFF_DEFENSIVE_AUTOCAST_STYLE_INDEX;
+		return equippedWeaponType == STAFF_EQUIPMENT_TYPE_ID
+			&& (attackStyleIndex == STAFF_AUTOCAST_STYLE_INDEX || attackStyleIndex == STAFF_DEFENSIVE_AUTOCAST_STYLE_INDEX);
 	}
 
 	/**

@@ -570,7 +570,7 @@ public interface DynamicLineOfSightConfig extends Config
 	// VIRTUAL NPC LOS
 	// =========================================
 
-	@Range(min = 1)
+	@Range(min = 1, max = MAX_VIRTUAL_NPC_SIZE)
 	@ConfigItem(
 		keyName = "virtualNpcSize",
 		name = "Virtual NPC Size",
@@ -580,7 +580,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default int virtualNpcSize() { return 3; }
 
-	@Range(min = 0)
+	@Range(min = 0, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "virtualNpcMeleeRange",
 		name = "Melee Attack Range",
@@ -590,7 +590,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default int virtualNpcMeleeRange() { return 1; }
 
-	@Range(min = 0)
+	@Range(min = 0, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "virtualNpcRangedRange",
 		name = "Ranged Attack Range",
@@ -600,7 +600,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default int virtualNpcRangedRange() { return 4; }
 
-	@Range(min = 0)
+	@Range(min = 0, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "virtualNpcMagicRange",
 		name = "Magic Attack Range",
@@ -610,7 +610,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default int virtualNpcMagicRange() { return 7; }
 
-	@Range(min = 0)
+	@Range(min = 0, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "virtualNpcOtherRange",
 		name = "Hybrid/Typeless Range",
@@ -749,7 +749,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default PlayerLosMode fixedRange1LosMode() { return PlayerLosMode.PVM; }
 
-	@Range(min = 1)
+	@Range(min = 1, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "fixedRange1Distance",
 		name = "Attack range",
@@ -802,7 +802,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default PlayerLosMode fixedRange2LosMode() { return PlayerLosMode.PVM; }
 
-	@Range(min = 1)
+	@Range(min = 1, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "fixedRange2Distance",
 		name = "Attack range",
@@ -855,7 +855,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default PlayerLosMode fixedRange3LosMode() { return PlayerLosMode.PVM; }
 
-	@Range(min = 1)
+	@Range(min = 1, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "fixedRange3Distance",
 		name = "Attack range",
@@ -908,7 +908,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default PlayerLosMode fixedRange4LosMode() { return PlayerLosMode.PVM; }
 
-	@Range(min = 1)
+	@Range(min = 1, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "fixedRange4Distance",
 		name = "Attack range",
@@ -961,7 +961,7 @@ public interface DynamicLineOfSightConfig extends Config
 	)
 	default PlayerLosMode fixedRange5LosMode() { return PlayerLosMode.PVM; }
 
-	@Range(min = 1)
+	@Range(min = 1, max = MAX_CONFIGURABLE_RANGE)
 	@ConfigItem(
 		keyName = "fixedRange5Distance",
 		name = "Attack range",

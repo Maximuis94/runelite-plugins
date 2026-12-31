@@ -28,6 +28,7 @@ import static com.dynamiclos.PluginConstants.DEFAULT_MAGIC_NPC_DEFS;
 import static com.dynamiclos.PluginConstants.DEFAULT_MELEE_NPC_DEFS;
 import static com.dynamiclos.PluginConstants.DEFAULT_OTHER_NPC_DEFS;
 import static com.dynamiclos.PluginConstants.DEFAULT_RANGED_NPC_DEFS;
+import static com.dynamiclos.PluginConstants.MAX_CONFIGURABLE_RANGE;
 import static com.dynamiclos.PluginConstants.PLUGIN_CONFIG_GROUP;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -89,57 +90,47 @@ final class DynamicLineOfSightConfigTransfer
 			itemDescriptors.put(descriptor.getItem().keyName(), descriptor);
 		}
 
-		sections = Collections.unmodifiableList(Arrays.asList(
-			new Section("pvpActivation", "PvP activation", Arrays.asList(
-				"activeInOpenWorldPvp",
-				"activeInPvpMinigames"
-			)),
-			new Section("npcLos", "NPC line of sight", Arrays.asList(
-				"enableNpcLos",
-				"enableNpcLosMenu",
-				"broadcastGameMessageNpcLos",
-				"npcLosHotkey",
-				"meleeNpcOutlineColor",
-				"meleeNpcFillColor",
-				"meleeNpcLineWidth",
-				"meleeNpcDefs",
-				"rangedNpcOutlineColor",
-				"rangedNpcFillColor",
-				"rangedNpcLineWidth",
-				"rangedNpcDefs",
-				"magicNpcOutlineColor",
-				"magicNpcFillColor",
-				"magicNpcLineWidth",
-				"magicNpcDefs",
-				"otherNpcOutlineColor",
-				"otherNpcFillColor",
-				"otherNpcLineWidth",
-				"otherNpcDefs"
-			)),
-			new Section("virtualNpc", "Virtual NPC line of sight", Arrays.asList(
-				"virtualNpcLosHotkey",
-				"virtualNpcSize",
-				"virtualNpcMeleeRange",
-				"virtualNpcRangedRange",
-				"virtualNpcMagicRange",
-				"virtualNpcOtherRange",
-				"virtualNpcOutlineColor",
-				"virtualNpcFillColor",
-				"virtualNpcLineWidth"
-			)),
-			new Section("alwaysShownNpc", "Always shown NPC line of sight", Arrays.asList(
-				"enableAlwaysShownNpcLos",
-				"alwaysShownNpcDefs",
-				"alwaysShownNpcOutlineColor",
-				"alwaysShownNpcFillColor",
-				"alwaysShownNpcLineWidth"
-			)),
-			fixedRangeSection(1),
-			fixedRangeSection(2),
-			fixedRangeSection(3),
-			fixedRangeSection(4),
-			fixedRangeSection(5)
-		));
+		sections = List.of(new Section("pvpActivation", "PvP activation", Arrays.asList(
+			"activeInOpenWorldPvp",
+			"activeInPvpMinigames"
+		)), new Section("npcLos", "NPC line of sight", Arrays.asList(
+			"enableNpcLos",
+			"enableNpcLosMenu",
+			"broadcastGameMessageNpcLos",
+			"npcLosHotkey",
+			"meleeNpcOutlineColor",
+			"meleeNpcFillColor",
+			"meleeNpcLineWidth",
+			"meleeNpcDefs",
+			"rangedNpcOutlineColor",
+			"rangedNpcFillColor",
+			"rangedNpcLineWidth",
+			"rangedNpcDefs",
+			"magicNpcOutlineColor",
+			"magicNpcFillColor",
+			"magicNpcLineWidth",
+			"magicNpcDefs",
+			"otherNpcOutlineColor",
+			"otherNpcFillColor",
+			"otherNpcLineWidth",
+			"otherNpcDefs"
+		)), new Section("virtualNpc", "Virtual NPC line of sight", Arrays.asList(
+			"virtualNpcLosHotkey",
+			"virtualNpcSize",
+			"virtualNpcMeleeRange",
+			"virtualNpcRangedRange",
+			"virtualNpcMagicRange",
+			"virtualNpcOtherRange",
+			"virtualNpcOutlineColor",
+			"virtualNpcFillColor",
+			"virtualNpcLineWidth"
+		)), new Section("alwaysShownNpc", "Always shown NPC line of sight", Arrays.asList(
+			"enableAlwaysShownNpcLos",
+			"alwaysShownNpcDefs",
+			"alwaysShownNpcOutlineColor",
+			"alwaysShownNpcFillColor",
+			"alwaysShownNpcLineWidth"
+		)), fixedRangeSection(1), fixedRangeSection(2), fixedRangeSection(3), fixedRangeSection(4), fixedRangeSection(5));
 	}
 
 	private static Section fixedRangeSection(int number)
@@ -377,9 +368,7 @@ final class DynamicLineOfSightConfigTransfer
 		}
 
 		JsonPrimitive primitive = element.getAsJsonPrimitive();
-		return primitive.isString() || primitive.isNumber()
-			? expected.equals(primitive.getAsString())
-			: false;
+		return (primitive.isString() || primitive.isNumber()) && expected.equals(primitive.getAsString());
 	}
 
 	private Map<String, String> validateSection(Section section, JsonElement element)
@@ -613,6 +602,10 @@ final class DynamicLineOfSightConfigTransfer
 			if (identifier.isEmpty() || range < 0)
 			{
 				throw new IllegalArgumentException("Invalid NPC definition: " + line);
+			}
+			if (range > MAX_CONFIGURABLE_RANGE)
+			{
+				throw new IllegalArgumentException("NPC range exceeds maximum of " + MAX_CONFIGURABLE_RANGE + ": " + line);
 			}
 
 			boolean numericIdentifier = identifier.chars().allMatch(Character::isDigit);

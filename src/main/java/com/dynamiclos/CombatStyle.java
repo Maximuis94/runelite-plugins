@@ -35,8 +35,8 @@ public enum CombatStyle
 	MAGIC,
 	OTHER;
 
-	String npcOutlineColorKey;
-	String npcFillColorKey;
+	final String npcOutlineColorKey;
+	final String npcFillColorKey;
 
 	CombatStyle()
 	{

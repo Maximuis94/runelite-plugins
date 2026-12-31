@@ -25,6 +25,8 @@
 
 package com.dynamiclos;
 
+import static com.dynamiclos.PluginConstants.MAX_CONFIGURABLE_RANGE;
+import static com.dynamiclos.PluginConstants.MAX_VIRTUAL_NPC_SIZE;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -168,9 +170,9 @@ public class LineOfSightOverlay extends Overlay {
 	private WorldPoint lastHoveredNpcLocation = null;
 
 	private static class NpcLosDef {
-		int range;
-		CombatStyle style;
-		boolean diagonalMelee;
+		final int range;
+		final CombatStyle style;
+		final boolean diagonalMelee;
 
 		NpcLosDef(int range, CombatStyle style, boolean diagonalMelee) {
 			this.range = range;
@@ -242,28 +244,38 @@ public class LineOfSightOverlay extends Overlay {
 
 	public void setMyopiaReduction(int myopiaReduction) {
 		this.myopiaReduction = myopiaReduction;
+		updateFixedRanges();
+		forceRecalculate = true;
+	}
 
-		int range1 = config.fixedRange1Distance();
+	private void updateFixedRanges() {
+		int range1 = clampConfiguredRange(config.fixedRange1Distance());
 		fixed1Range = Math.max(1, range1 - myopiaReduction);
 		isAffectedByMyopiaRange1 = fixed1Range < range1;
 
-		int range2 = config.fixedRange2Distance();
+		int range2 = clampConfiguredRange(config.fixedRange2Distance());
 		fixed2Range = Math.max(1, range2 - myopiaReduction);
 		isAffectedByMyopiaRange2 = fixed2Range < range2;
 
-		int range3 = config.fixedRange3Distance();
+		int range3 = clampConfiguredRange(config.fixedRange3Distance());
 		fixed3Range = Math.max(1, range3 - myopiaReduction);
 		isAffectedByMyopiaRange3 = fixed3Range < range3;
 
-		int range4 = config.fixedRange4Distance();
+		int range4 = clampConfiguredRange(config.fixedRange4Distance());
 		fixed4Range = Math.max(1, range4 - myopiaReduction);
 		isAffectedByMyopiaRange4 = fixed4Range < range4;
 
-		int range5 = config.fixedRange5Distance();
+		int range5 = clampConfiguredRange(config.fixedRange5Distance());
 		fixed5Range = Math.max(1, range5 - myopiaReduction);
 		isAffectedByMyopiaRange5 = fixed5Range < range5;
+	}
 
-		forceRecalculate = true;
+	private static int clampConfiguredRange(int range) {
+		return Math.max(1, Math.min(range, MAX_CONFIGURABLE_RANGE));
+	}
+
+	private static int clampOptionalRange(int range) {
+		return Math.max(0, Math.min(range, MAX_CONFIGURABLE_RANGE));
 	}
 
 	public void parseConfigs() {
@@ -291,7 +303,6 @@ public class LineOfSightOverlay extends Overlay {
 		enabledFixed1 = config.drawFixedRange1();
 		enabledFixed1NpcHighlight = config.highlightEnemiesWithinFixedRange1();
 		fixedRange1LosMode = config.fixedRange1LosMode();
-		fixed1Range = Math.max(1, config.fixedRange1Distance() - myopiaReduction);
 		fixed1OutlineColor = config.fixedRange1OutlineColor();
 		fixed1FillColor = config.fixedRange1FillColor();
 		fixed1LineWidth = (float) config.fixedRange1LineWidth();
@@ -299,7 +310,6 @@ public class LineOfSightOverlay extends Overlay {
 		enabledFixed2 = config.drawFixedRange2();
 		enabledFixed2NpcHighlight = config.highlightEnemiesWithinFixedRange2();
 		fixedRange2LosMode = config.fixedRange2LosMode();
-		fixed2Range = Math.max(1, config.fixedRange2Distance() - myopiaReduction);
 		fixed2OutlineColor = config.fixedRange2OutlineColor();
 		fixed2FillColor = config.fixedRange2FillColor();
 		fixed2LineWidth = (float) config.fixedRange2LineWidth();
@@ -307,7 +317,6 @@ public class LineOfSightOverlay extends Overlay {
 		enabledFixed3 = config.drawFixedRange3();
 		enabledFixed3NpcHighlight = config.highlightEnemiesWithinFixedRange3();
 		fixedRange3LosMode = config.fixedRange3LosMode();
-		fixed3Range = Math.max(1, config.fixedRange3Distance() - myopiaReduction);
 		fixed3OutlineColor = config.fixedRange3OutlineColor();
 		fixed3FillColor = config.fixedRange3FillColor();
 		fixed3LineWidth = (float) config.fixedRange3LineWidth();
@@ -315,7 +324,6 @@ public class LineOfSightOverlay extends Overlay {
 		enabledFixed4 = config.drawFixedRange4();
 		enabledFixed4NpcHighlight = config.highlightEnemiesWithinFixedRange4();
 		fixedRange4LosMode = config.fixedRange4LosMode();
-		fixed4Range = Math.max(1, config.fixedRange4Distance() - myopiaReduction);
 		fixed4OutlineColor = config.fixedRange4OutlineColor();
 		fixed4FillColor = config.fixedRange4FillColor();
 		fixed4LineWidth = (float) config.fixedRange4LineWidth();
@@ -323,10 +331,10 @@ public class LineOfSightOverlay extends Overlay {
 		enabledFixed5 = config.drawFixedRange5();
 		enabledFixed5NpcHighlight = config.highlightEnemiesWithinFixedRange5();
 		fixedRange5LosMode = config.fixedRange5LosMode();
-		fixed5Range = Math.max(1, config.fixedRange5Distance() - myopiaReduction);
 		fixed5OutlineColor = config.fixedRange5OutlineColor();
 		fixed5FillColor = config.fixedRange5FillColor();
 		fixed5LineWidth = (float) config.fixedRange5LineWidth();
+		updateFixedRanges();
 
 		enabledAnyHighlight = enabledHighlightActiveWeaponNpc || enabledHighlightMaxRangeNpc ||
 			enabledFixed1NpcHighlight || enabledFixed2NpcHighlight ||
@@ -354,18 +362,15 @@ public class LineOfSightOverlay extends Overlay {
 		alwaysShownNpcLineWidth = (float) config.alwaysShownNpcLineWidth();
 
 		virtualNpcLosHotkey = config.virtualNpcLosHotkey();
-		virtualNpcSize = Math.max(1, config.virtualNpcSize());
-		virtualNpcMeleeRange = config.virtualNpcMeleeRange();
-		virtualNpcRangedRange = config.virtualNpcRangedRange();
-		virtualNpcMagicRange = config.virtualNpcMagicRange();
-		virtualNpcOtherRange = config.virtualNpcOtherRange();
+		virtualNpcSize = Math.max(1, Math.min(config.virtualNpcSize(), MAX_VIRTUAL_NPC_SIZE));
+		virtualNpcMeleeRange = clampOptionalRange(config.virtualNpcMeleeRange());
+		virtualNpcRangedRange = clampOptionalRange(config.virtualNpcRangedRange());
+		virtualNpcMagicRange = clampOptionalRange(config.virtualNpcMagicRange());
+		virtualNpcOtherRange = clampOptionalRange(config.virtualNpcOtherRange());
 		virtualNpcOutlineColor = config.virtualNpcOutlineColor();
 		virtualNpcFillColor = config.virtualNpcFillColor();
 		virtualNpcLineWidth = (float) config.virtualNpcLineWidth();
 		lastVirtualNpcLocation = null;
-
-		if (myopiaReduction > 0)
-			setMyopiaReduction(myopiaReduction);
 
 		forceRecalculate = true;
 		parseNpcDefinitions();
@@ -416,6 +421,10 @@ public class LineOfSightOverlay extends Overlay {
 				}
 
 				int range = Integer.parseInt(rangeStr);
+				if (range < 0 || range > MAX_CONFIGURABLE_RANGE)
+				{
+					continue;
+				}
 				NpcLosDef def = new NpcLosDef(range, style, diagonalMelee);
 
 				try {
@@ -424,7 +433,7 @@ public class LineOfSightOverlay extends Overlay {
 				} catch (NumberFormatException e) {
 					definitionsByName.computeIfAbsent(identifier, k -> new ArrayList<>()).add(def);
 				}
-			} catch (NumberFormatException e) { }
+			} catch (NumberFormatException ignored) { }
 		}
 	}
 
@@ -449,8 +458,8 @@ public class LineOfSightOverlay extends Overlay {
 		boolean mutuallyExcludedPlayerLos = false;
 		if (drawNpcLos)
 		{
-			drawHoveredNpcLos(graphics, wv);
-			if (mutualExclusivePlayerNpcLos && lastHoveredNpc != null) {
+			boolean hoveredNpcLosDrawn = drawHoveredNpcLos(graphics, wv);
+			if (mutualExclusivePlayerNpcLos && hoveredNpcLosDrawn) {
 				mutuallyExcludedPlayerLos = true;
 			}
 		}
@@ -563,53 +572,59 @@ public class LineOfSightOverlay extends Overlay {
 	 * Checks the user's cursor to see if they are hovering over a supported NPC,
 	 * and draws its line of sight if they are.
 	 */
-	private void drawHoveredNpcLos(Graphics2D graphics, WorldView wv) {
+	private boolean drawHoveredNpcLos(Graphics2D graphics, WorldView wv) {
 		MenuEntry[] menuEntries = client.getMenu().getMenuEntries();
 		if (menuEntries == null || menuEntries.length == 0) {
 			lastHoveredNpc = null;
-			return;
+			return false;
 		}
 
 		MenuEntry topEntry = menuEntries[menuEntries.length - 1];
 		NPC hoveredNpc = topEntry.getNpc();
 
-		if (hoveredNpc != null && hoveredNpc.getWorldArea() != null) {
-			int npcId = hoveredNpc.getId();
-			String npcName = hoveredNpc.getName();
-
-			List<NpcLosDef> defs = npcLosDefinitionsById.get(npcId);
-			if (defs == null && npcName != null) {
-				defs = npcLosDefinitionsByName.get(npcName.toLowerCase());
-			}
-
-			if (defs == null || defs.isEmpty()) return;
-
-			WorldPoint currentNpcLocation = hoveredNpc.getWorldLocation();
-
-			if (hoveredNpc != lastHoveredNpc || !currentNpcLocation.equals(lastHoveredNpcLocation)) {
-				cachedHoveredNpcTilesByStyle.clear();
-
-				for (NpcLosDef def : defs) {
-					if (def.range >= 0) {
-						Set<WorldPoint> tiles = calculateLineOfSightTiles(hoveredNpc.getWorldArea(), wv, def.range, true, false, def.diagonalMelee);
-						cachedHoveredNpcTilesByStyle.computeIfAbsent(def.style, k -> new HashSet<>()).addAll(tiles);
-					}
-				}
-
-				lastHoveredNpc = hoveredNpc;
-				lastHoveredNpcLocation = currentNpcLocation;
-			}
-
-			for (Map.Entry<CombatStyle, Set<WorldPoint>> entry : cachedHoveredNpcTilesByStyle.entrySet()) {
-				CombatStyle style = entry.getKey();
-				Color outlineColor = getOutlineColorForStyle(style);
-				Color fillColor = getFillColorForStyle(style);
-				float lineWidth = getLineWidthForStyle(style);
-				drawTilesArea(graphics, entry.getValue(), fillColor, outlineColor, lineWidth);
-			}
-		} else {
+		if (hoveredNpc == null || hoveredNpc.getWorldArea() == null) {
 			lastHoveredNpc = null;
+			return false;
 		}
+
+		int npcId = hoveredNpc.getId();
+		String npcName = hoveredNpc.getName();
+
+		List<NpcLosDef> defs = npcLosDefinitionsById.get(npcId);
+		if (defs == null && npcName != null) {
+			defs = npcLosDefinitionsByName.get(npcName.toLowerCase());
+		}
+
+		if (defs == null || defs.isEmpty()) {
+			lastHoveredNpc = null;
+			return false;
+		}
+
+		WorldPoint currentNpcLocation = hoveredNpc.getWorldLocation();
+		if (hoveredNpc != lastHoveredNpc || !currentNpcLocation.equals(lastHoveredNpcLocation)) {
+			cachedHoveredNpcTilesByStyle.clear();
+
+			for (NpcLosDef def : defs) {
+				if (def.range >= 0) {
+					Set<WorldPoint> tiles = calculateLineOfSightTiles(hoveredNpc.getWorldArea(), wv, def.range, true, false, def.diagonalMelee);
+					cachedHoveredNpcTilesByStyle.computeIfAbsent(def.style, k -> new HashSet<>()).addAll(tiles);
+				}
+			}
+
+			lastHoveredNpc = hoveredNpc;
+			lastHoveredNpcLocation = currentNpcLocation;
+		}
+
+		boolean drawn = false;
+		for (Map.Entry<CombatStyle, Set<WorldPoint>> entry : cachedHoveredNpcTilesByStyle.entrySet()) {
+			CombatStyle style = entry.getKey();
+			Color outlineColor = getOutlineColorForStyle(style);
+			Color fillColor = getFillColorForStyle(style);
+			float lineWidth = getLineWidthForStyle(style);
+			drawTilesArea(graphics, entry.getValue(), fillColor, outlineColor, lineWidth);
+			drawn |= !entry.getValue().isEmpty();
+		}
+		return drawn;
 	}
 
 	/**
@@ -901,6 +916,7 @@ public class LineOfSightOverlay extends Overlay {
 	 * and returns the valid tiles.
 	 */
 	private Set<WorldPoint> calculateLineOfSightTiles(WorldArea sourceArea, WorldView wv, int range, boolean isNpc, boolean isAffectedByMyopia, boolean diagonalMelee) {
+		range = clampOptionalRange(range);
 		Set<WorldPoint> tiles = new HashSet<>();
 		int z = sourceArea.getPlane();
 
